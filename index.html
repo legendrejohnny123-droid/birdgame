@@ -116,7 +116,7 @@ button:disabled{opacity:.5;cursor:default}
  <div style="display:grid;gap:14px">
   <div id="maps"></div>
   <div class="row"><div id="diff" role="group" aria-label="難度"></div><button type="button" id="go" data-go="prep"></button><button type="button" id="reset">重新開始</button></div>
-  <div class="row"><button type="button" data-go="guide">鳥類圖鑑</button><button type="button" data-go="how">玩法</button><button type="button" id="mute">音效：開</button><button type="button" id="ctl"></button><button type="button" id="fs" hidden>全螢幕</button><span class="coin" id="coin"></span></div>
+  <div class="row"><button type="button" data-go="guide">鳥類圖鑑</button><button type="button" data-go="how">玩法</button><button type="button" id="mute">音效：開</button><button type="button" id="mus">音樂：開</button><button type="button" id="ctl"></button><button type="button" id="fs" hidden>全螢幕</button><span class="coin" id="coin"></span></div>
   <p class="law">情節純屬虛構。現實中未經許可獵捕野鳥違反《野生動物保育法》，外來種也不能自行射擊。</p>
  </div>
 </section>
@@ -263,6 +263,33 @@ const vol=k=>{const l=Math.max(1,GUN[k].lv-(sv.hush?2:0));return{lv:l,rg:VR[l]*(
 let ac;
 const tone=(f,d,ty='square',v=.08,f2)=>{if(sv.mute||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)};
 const hiss=(d,v=.15,f=2000)=>{if(sv.mute||!ac)return;const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();q.type='bandpass';q.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(q).connect(g).connect(ac.destination);s.start()};
+/* ---------- gunshots: each gun has its own voice; the silencer muffles it, and the level sets how loud it is ---------- */
+const nbuf={};const noise=d=>{const k=Math.round(d*100);if(nbuf[k])return nbuf[k];const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;return nbuf[k]=b};
+function shot(id,lv,hush){if(sv.mute||!ac)return;const t=ac.currentTime,out=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=hush?1100:14000;lp.Q.value=.6;out.gain.value=(.09+.05*lv)*(hush?.55:1);out.connect(lp).connect(ac.destination);
+ const osc=(ty,f,f2,d,v,at=0)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,t+at);o.frequency.exponentialRampToValueAtTime(f2,t+at+d);g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(v,t+at+.004);g.gain.exponentialRampToValueAtTime(.0001,t+at+d);o.connect(g).connect(out);o.start(t+at);o.stop(t+at+d+.02)};
+ const nz=(d,v,ty,f,q=1,at=0)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise(d);b.type=ty;b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+at+d);s.connect(b).connect(g).connect(out);s.start(t+at)};
+ if(id==='p1'){nz(.05,.9,'bandpass',2400,1.2);osc('triangle',420,140,.09,.5);osc('sine',1900,1500,.12,.08,.01)}            /* spring: thwack and a small twang */
+ if(id==='p2'){nz(.14,1.3,'highpass',1800,.7);nz(.04,1,'bandpass',900,1.5);osc('square',260,90,.05,.35)}                      /* gas: sharp pop and a long hiss */
+ if(id==='smg'){osc('sawtooth',95,70,.07,.35);nz(.03,.9,'bandpass',3200,2);osc('square',1300,900,.015,.2,.03)}              /* electric: gearbox buzz and a click */
+ if(id==='rif'){nz(.08,1.4,'lowpass',1600,.8);osc('sine',150,48,.2,.9);osc('triangle',600,260,.06,.4);nz(.05,.5,'bandpass',2600,3,.42);osc('square',1800,1600,.02,.15,.45);osc('square',1500,1300,.02,.15,.58)}  /* bolt action: deep thump, then the bolt racks */
+ if(hush)nz(.11,.5,'bandpass',700,.8)}
+
+/* ---------- music: original, synthesized live. One mood per scenery, a tense layer while the police are around ---------- */
+const MZ={park:{bpm:96,root:62,scale:[0,2,4,7,9],bass:[0,0,5,7],lead:'triangle',pad:'sine'},jungle:{bpm:84,root:57,scale:[0,3,5,7,10],bass:[0,0,3,5],lead:'sine',pad:'triangle'},city:{bpm:112,root:60,scale:[0,2,4,7,9],bass:[0,7,5,4],lead:'square',pad:'sawtooth'}};
+const mus={on:false,step:0,next:0,timer:0,bus:null,tense:0};
+const hz=m=>440*2**((m-69)/12);
+function note(f,at,d,ty,v,dst){const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(v,at+.015);g.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(g).connect(dst);o.start(at);o.stop(at+d+.05)}
+function beat(at,v,f,dst){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise(.08);b.type='highpass';b.frequency.value=f;g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.0001,at+.07);s.connect(b).connect(g).connect(dst);s.start(at)}
+function music(on){if(!ac)return;clearInterval(mus.timer);if(mus.bus){const b=mus.bus;b.gain.setTargetAtTime(.0001,ac.currentTime,.25);setTimeout(()=>b.disconnect(),1200);mus.bus=null}
+ if(!on||sv.nomus)return;const M=MZ[LV[lv]?.th||'park'],q=seed((LV[lv]?.s||7)*31);mus.bus=ac.createGain();mus.bus.gain.value=.0001;mus.bus.gain.setTargetAtTime(.16,ac.currentTime,.6);mus.bus.connect(ac.destination);mus.step=0;mus.next=ac.currentTime+.1;
+ /* a 16-bar melody built once per stage from its own seed, so each stage keeps its tune */
+ const mel=[];let d=2;for(let i=0;i<64;i++){d=clamp(d+[-1,0,0,1,1,-1,2,-2][q()*8|0],0,7);mel.push(q()<.3?null:d)}
+ mus.timer=setInterval(()=>{if(!mus.bus)return;const sp=60/M.bpm/2*(mus.tense?.8:1);while(mus.next<ac.currentTime+.25){const i=mus.step,at=mus.next,bar=(i>>3)%4,b=mus.bus;
+  if(i%8===0)note(hz(M.root-24+M.bass[bar]),at,sp*7,'triangle',.5,b);if(i%8===4)note(hz(M.root-12+M.bass[bar]),at,sp*3,'triangle',.25,b);
+  if(i%16===0)for(const k of [0,2,4])note(hz(M.root+M.scale[(k+M.bass[bar]%5)%5]),at,sp*15,M.pad,.05,b);
+  const m=mel[i%64];if(m!==null&&i%2===0){const o=m>4?12:0;note(hz(M.root+12+M.scale[m%5]+o),at,sp*1.6,M.lead,M.lead==='square'?.06:.12,b)}
+  if(i%4===2)beat(at,.18,6000,b);if(mus.tense){if(i%2===0)beat(at,.25,2500,b);if(i%4===0)note(hz(M.root-24),at,sp*.9,'sawtooth',.18,b)}
+  mus.step++;mus.next+=sp}},60)}
 const wake=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch(e){}};
 
 /* ---------- drawing helpers ---------- */
@@ -488,7 +515,7 @@ const stow=v=>{if(mode!=='play'||paused)return;me.want=v??!me.want;aim.down=fals
 const near=()=>(1-.64*me.z)*(.78+Math.min(1,Math.abs(aim.x+cam-me.x)/900)*.6);
 const spread=()=>gun().sp*((key.l||key.r||key.u||key.d)?1.7:1)*(.72+me.bl*.7)*near();
 
-function start(id){
+function start(id){setTimeout(()=>music(true),0);
  wake();lv=id;birds=[];ppl=[];shots=[];fx=[];msg=[];brk=[];spawnB=0;time=0;paused=false;
  run={s:0,inv:0,com:0,pro:0,win:0,cop:0,str:0,heat:0,next:5,last:640,call:null,walk:walkers(id),goal:goalOf(id),bi:0,wi:0,fired:0,got:0,since:0};
  Object.assign(me,{x:W/2,z:0,st:1,dk:0,bl:0,cool:0,rl:0,exit:0,ammo:gun().mag});key.l=key.r=key.u=key.d=0;me.want=true;
@@ -513,7 +540,7 @@ function fire(){
  const a=R(TAU),r=Math.min(2.6,Math.sqrt(-2*Math.log(1-Math.random()*.97)))*spread()/2,x=aim.x+cam+Math.cos(a)*r,y=aim.y+Math.sin(a)*r,x0=me.x,y0=feet()-116*psc(),d=Math.hypot(x-x0,y-y0)*(1-.3*me.z);
  me.bl=Math.min(1,me.bl+(g.au?.045:.45));
  shots.push({x0,y0,x,y,t:0,T:d/g.v});
- tone(sv.gun==='rif'?190:300,.07,'square',.016*g.lv,90);hiss(.06,.05*g.lv,2600);
+ shot(sv.gun,g.lv,sv.hush);
  run.heat=Math.min(100,run.heat+g.lv*(g.au?.18:.7));fx.push({ring:1,x:me.x,y:feet()-6,rg:g.rg,a:.7,vx:0,vy:0,r:0});
  /* who hears it: inside half the range they know it was a gun, farther out they get suspicious and look */
  for(const p of ppl){if(p.st==='call'||p.st==='gone'||p.t.v===150)continue;const rg=g.rg*(p.t.h||1),q=1-gap(p)/rg;if(q<=0)continue;
@@ -561,7 +588,7 @@ function copSend(p,x,z){const k=LV[lv].cov.find(k=>Math.abs(k[2]-z)<.12&&Math.ab
 
 function bust(p){if(run.done)return;run.done=1;finish(false,p)}
 const LAST=STG.length,TOPS=[[.5,'鳥界傳奇'],[.36,'外來種剋星'],[.24,'巷口高手'],[-9,'熟手']];
-function finish(ok){
+function finish(ok){music(false);
  const r=run,L=LV[lv],c=cur(),k=+lv,won=ok&&r.inv>=MIN&&r.s>0?EV.filter(e=>e.f(r)):[],fresh=won.filter(e=>!sv.tips[e.k]);for(const e of won)sv.tips[e.k]=1;
  const bare=GEAR.filter(g=>!sv[g]).length,get=r.get=ok?Math.max(0,Math.round(r.s*(1+won.reduce((n,e)=>n+e.b,0)+bare*.05))):0,pass=ok&&get>=r.goal,all=pass&&k===LAST,tot=c.tot+(pass?get:0),b=sv.best[sv.d]||(sv.best[sv.d]={at:0,tot:0,clear:0});
  b.at=Math.max(b.at,pass?k:k-1);b.tot=Math.max(b.tot,tot);if(all)b.clear++;
@@ -638,6 +665,7 @@ function upd(dt){
  if(r.heat>=100){callCops(me.x);r.heat=60}r.heat=Math.max(0,r.heat-dt*(out()?1:3));
  if(r.call){const o=r.call.t;r.call.t-=dt;if((o*1.6|0)!==(r.call.t*1.6|0))tone((o*1.6|0)%2?700:930,.28,'sine',.05*(1.2-r.call.t/10));
   if(r.call.t<=0){const f=r.last>W/2?-70:W+70,o={t:PPL.cop,x:f,z:.73,a:f<0?0:PI,ta:f<0?0:PI,seen:[],dir:f<0?1:-1,w:0,st:'walk',sus:0,look:0,al:0};ppl.push(o);copSend(o,r.last,r.lz);o.busy=0;r.call=null;say('警察來了！他認得你的衣服，躲到掩體後',cam+vw/2,330,'#ffdc3a',28)}}
+ mus.tense=r.call||ppl.some(p=>p.t.cop)?1:0;
  r.dg=danger;hud()}
 function upFx(dt){for(const f of fx){if(f.ring){f.a-=dt*1.6;continue}f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.q?110:320)*dt;f.vx*=1-dt*1.4;f.a-=dt*.8;f.r+=dt*4}fx=fx.filter(f=>f.a>0);for(const m of msg){m.a-=dt;m.y-=dt*24}msg=msg.filter(m=>m.a>0);shake=Math.max(0,shake-dt*3)}
 
@@ -709,14 +737,14 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;phone(dt);
  if(mode==='play'||mode==='home'||mode==='end')render();requestAnimationFrame(loop)}
 
 /* ---------- menus ---------- */
-function show(m){mode=m;$('tc').hidden=!(m==='play'&&mob());for(const i of ['home','prep','guide','how','end'])$(i).hidden=i!==m;const p=m==='play';$('hud').hidden=!p;$('pad').hidden=!p||mob();$('stage').classList.toggle('play',p);$('bp').textContent='暫停';
+function show(m){if(m!=='play')music(false);mode=m;$('tc').hidden=!(m==='play'&&mob());for(const i of ['home','prep','guide','how','end'])$(i).hidden=i!==m;const p=m==='play';$('hud').hidden=!p;$('pad').hidden=!p||mob();$('stage').classList.toggle('play',p);$('bp').textContent='暫停';
  if(m==='home'){lv='2';birds=[];ppl=[];for(let i=0;i<6;i++)addBird(0,0,true);shots=[];fx=[];msg=[];brk=[];run=null;home()}
  if(m==='prep')prep();if(m==='guide')guide();if(!p){aim.down=false;key.l=key.r=key.u=key.d=0}size();$(m)?.querySelector('button:not(:disabled)')?.focus({preventScroll:true});if($(m))$(m).scrollTop=0}
 let thumbT;
 /* paint the nine small views one at a time so the menu shows at once */
 function thumbs(){clearTimeout(thumbT);const L=[...$('maps').querySelectorAll('canvas')];const next=()=>{const v=L.shift();if(!v||mode!=='home')return;v.getContext('2d').drawImage(bgOf(v.dataset.k),300,150,1320,825,0,0,160,100);thumbT=setTimeout(next,16)};thumbT=setTimeout(next,60)}
 function ctlSet(){coarse=sv.ctl==='touch'||sv.ctl==='auto'&&isTouch;document.body.classList.toggle('mob',coarse);$('ctl').textContent='操作：'+(coarse?'手機':'電腦')+(sv.ctl==='auto'?'（自動）':'');$('fs').hidden=!coarse||!document.documentElement.requestFullscreen}
-function home(){ctlSet();const c=cur(),b=sv.best[sv.d];$('mute').textContent='音效：'+(sv.mute?'關':'開');
+function home(){ctlSet();const c=cur(),b=sv.best[sv.d];$('mute').textContent='音效：'+(sv.mute?'關':'開');$('mus').textContent='音樂：'+(sv.nomus?'關':'開');
  $('coin').textContent=b?(b.clear?`${df().n}已破關 ${b.clear} 次，最高 ${b.tot} 分`:`${df().n}最遠過了第 ${b.at} 關，最高 ${b.tot} 分`):'';
  $('diff').innerHTML=Object.entries(DF).map(([k,d])=>`<button type="button" id="d-${k}" data-d="${k}" aria-pressed="${sv.d===k}">${d.n}</button>`).join('');
  $('go').textContent=c.at>1?`繼續第 ${c.at} 關`:'從第一關開始';$('reset').hidden=c.at<2;
@@ -755,8 +783,9 @@ $('again').onclick=()=>show('prep');
 $('ctl').onclick=()=>{sv.ctl=coarse?'mouse':'touch';save();ctlSet()};
 const full=()=>{try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{})}catch(e){}};
 $('fs').onclick=full;
+$('mus').onclick=()=>{sv.nomus=!sv.nomus;save();$('mus').textContent='音樂：'+(sv.nomus?'關':'開')};
 $('mute').onclick=()=>{sv.mute=!sv.mute;save();$('mute').textContent='音效：'+(sv.mute?'關':'開')};
-const pause=v=>{if(mode!=='play')return;paused=v??!paused;$('bp').textContent=paused?'繼續':'暫停'};
+const pause=v=>{if(mode!=='play')return;paused=v??!paused;if(mus.bus&&ac)mus.bus.gain.setTargetAtTime(paused?.0001:.16,ac.currentTime,.1);$('bp').textContent=paused?'繼續':'暫停'};
 $('bp').onclick=()=>{pause();$('bp').blur()};
 /* ---------- input ---------- */
 const drag={id:null,x:0,y:0};
