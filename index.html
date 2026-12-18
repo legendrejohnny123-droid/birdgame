@@ -141,7 +141,7 @@ button:disabled{opacity:.5;cursor:default}
 <dialog id="big"></dialog>
 <section id="board" class="sheet panel" hidden><header><h2>記分板</h2><button type="button" data-go="home">回主畫面</button></header>
  <p>每一輪從第一關開始，被抓、超時或放棄就結束。各關以那一輪裡的最高分計算，總分是九關加總。</p>
- <div class="row" id="bd"></div><h3>最高總分</h3><div class="scroll"><table id="bt"></table></div><h3>最近紀錄</h3><div class="scroll"><table id="bl2"></table></div></section>
+ <div class="row" id="bd"></div><h3>全破頒獎（8 級）</h3><p>總分對九關極限分數加總的比例決定等級，每一級的頒獎典禮都不一樣。拿過的可以重播。</p><div id="aw8"></div><h3>最高總分</h3><div class="scroll"><table id="bt"></table></div><h3>最近紀錄</h3><div class="scroll"><table id="bl2"></table></div></section>
 <style>
 #board table{border-collapse:collapse;width:100%;min-width:640px;background:#fff;color:var(--ink);border-radius:10px;overflow:hidden;font-size:14px}
 #board th,#board td{padding:7px 8px;text-align:right;border-bottom:1px solid #d6e5e7;white-space:nowrap}#board th{background:#d9eef0;font-weight:900}
@@ -160,9 +160,15 @@ button:disabled{opacity:.5;cursor:default}
  <div class="card"><strong>警察來了</strong><p>警察認得你的衣服，收槍也沒用，被他看到就會被抓。靠近掩體會自動蹲下，躲在後面他看不到。他會先查你最後出現的地方，再一個一個掩體翻，紅色標記就是下一個。藍色扇形是他的視線，會前後左右轉動，也會被掩體擋住。快被查到時，從扇形外面繞到別的掩體。</p></div>
  <div class="card"><strong>離開</strong><p>時間到之前走到左右兩側的綠色「離開」柱子停一下，就能離場結算。左上角分數變綠色，代表不靠加成也已經超過門檻。</p></div>
  <div class="card"><strong>計分與連擊</strong><p>外來種 +40 到 +120。連續打中外來種，每隻倍率多 0.1，最高 2 倍。12 秒沒打中下一隻，或打到本土鳥、保育類、路人，連擊就歸零。</p></div>
- <div class="card"><strong>最高分與隱藏加成</strong><p>每一關的鳥和路人都照固定時間出現，背熟就能進步。「測試最高分」是用準度完美的機器人，試過所有槍和裝備組合打出來的。另外有 5 個隱藏加成，達成一次才會公開條件。裝備每少帶一件，結算多 5%。槍、配件和站位沒有標準答案，換一關就可能不一樣。</p></div>
+ <div class="card"><strong>最高分與隱藏加成</strong><p>每一關的鳥和路人都照固定時間出現，背熟就能進步。「極限分數」是理論上限：每隻外來種都打到、連擊不斷、5 個隱藏加成全拿、裝備全部不帶。另外有 5 個隱藏加成，達成一次才會公開條件。裝備每少帶一件，結算多 5%。槍、配件和站位沒有標準答案，換一關就可能不一樣。</p></div>
  <div class="card"><strong>窗戶和路人</strong><p>沒打中鳥的 BB 彈會敲到後面的窗戶，玻璃不會破，也不扣分，但住戶會探頭看幾秒。躲在掩體後或把槍收好就沒事，槍露在外面被看到才會報警。打到路人扣 50 分，他會馬上報警。</p></div>
  </div></section>
+<section id="award" class="sheet" hidden><div><canvas id="ac" width="1280" height="720" aria-label="頒獎典禮"></canvas><h2 id="awt"></h2><p id="awd"></p><p id="awn"></p>
+ <div class="row"><button type="button" id="awgo">看結算</button><button type="button" data-go="board">記分板</button><button type="button" data-go="home">主畫面</button></div></div></section>
+<style>#award{align-items:center;padding-block:10px;background:#061a20f0}#award>div{margin:auto;width:min(100%,1000px);text-align:center;color:#fff}
+#ac{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;display:block}#award h2{font-size:clamp(26px,4.5vw,40px);margin:8px 0 0;color:var(--sun)}#award p{margin:4px 0}#awn{opacity:.8;font-size:15px}#award .row{justify-content:center}
+#aw8{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}#aw8 button{padding:10px;border-radius:10px;text-align:left;line-height:1.35;font-size:14px}#aw8 b{display:block;font-size:17px}#aw8 button:disabled{opacity:.55}
+</style>
 <section id="end" class="sheet" hidden><div><h2 id="et"></h2><p id="ed"></p><ul id="el"></ul><div id="got"></div><div class="row"><button type="button" id="again">再來一趟</button><button type="button" data-go="guide">鳥類圖鑑</button><button type="button" data-go="home">主畫面</button></div></div></section>
 </div>
 <div id="pad" hidden><button type="button" id="bl">← 左<small>A</small></button><button type="button" id="br">右 →<small>D</small></button><button type="button" id="bu">↑ 靠近<small>W</small></button><button type="button" id="bd">↓ 退後<small>S</small></button><button type="button" id="bh">拿槍<small>空白鍵</small></button><button type="button" id="br2">換彈<small>R</small></button></div>
@@ -222,20 +228,20 @@ const KIND={jungle:['fern','rock','log','stone','fern','log','fern','rock'],park
 /* [x, depth]: 0 front row, about .42 before the path, about .96 behind it */
 const SPOT=[[[170,0],[640,0],[1110,0],[400,.42],[880,.44],[240,.96],[545,.94],[1060,.96]],[[290,0],[740,0],[1120,0],[510,.38],[950,.46],[150,.46],[745,.95],[1090,.97]],[[170,0],[560,0],[960,0],[345,.45],[765,.42],[1130,.5],[250,.96],[900,.95]]];
 const STG=[
-{n:'老樹區',th:'park',pn:0,d:'人少，先練手感',amb:.9,s:5,goal:450,gap:[2.4,3.4],stay:[12,19],inv:.55,fl:.2,fn:[1,1],pg:[10,15],ppl:['granny','jogger'],b:{javan:6,common:5,shama:3,sparrow:4,bulbul:4,dove:3,crested:1}},
-{n:'登山步道',th:'jungle',pn:0,d:'藍鵲出現，別跟灰喜鵲搞混',amb:.9,s:12,goal:850,gap:[2.2,3.2],stay:[11,18],inv:.5,fl:.2,fn:[1,1],pg:[8,13],ppl:['hiker','hiker','birder'],b:{shama:5,azure:4,javan:2,eye:3,bulbul:2,barbet:3,magpie:3,eagle:1}},
-{n:'河濱濕地',th:'park',pn:2,d:'埃及聖䴉很值錢，旁邊站著黑面琵鷺',amb:1.1,s:23,goal:1150,gap:[2.4,3.5],stay:[10,17],inv:.5,fl:.45,fn:[1,2],pg:[8,12],ppl:['birder','jogger','dog'],b:{ibis:6,javan:3,common:2,sparrow:3,dove:2,bulbul:2,spoon:5,shrike:1,crested:1}},
-{n:'住宅區',th:'city',pn:0,d:'到處是窗戶，鳥一群一群來',amb:.8,s:37,goal:500,gap:[3.6,4.8],stay:[5.5,8.5],inv:.6,fl:.75,fn:[1,3],pg:[7,11],ppl:['granny','phone','dog'],b:{javan:5,common:6,star:4,sparrow:4,dove:2,bulbul:2,crested:2,shrike:1}},
-{n:'竹林',th:'jungle',pn:1,d:'安靜得可怕，槍聲傳得很遠',amb:1.35,s:41,goal:750,gap:[2.1,3],stay:[9,15],inv:.48,fl:.15,fn:[1,1],pg:[8,12],ppl:['hiker','ranger','birder'],b:{shama:6,azure:4,javan:1,eye:3,barbet:3,magpie:3,oriole:4,eagle:2}},
-{n:'涼亭公園',th:'park',pn:1,d:'遊客不斷，什麼鳥都有',amb:1,s:53,goal:1300,gap:[2.2,3.2],stay:[8,14],inv:.5,fl:.4,fn:[1,2],pg:[5.5,8.5],ppl:['granny','jogger','dog','birder','phone'],b:{javan:5,common:4,star:2,shama:2,ibis:4,azure:2,sparrow:3,bulbul:2,dove:2,crested:4,gos:2,spoon:2}},
-{n:'溪谷瀑布',th:'jungle',pn:2,d:'水聲蓋過槍聲，但巡山員很多',amb:.6,s:67,goal:1350,gap:[2,2.9],stay:[7,12],inv:.48,fl:.3,fn:[1,2],pg:[5,8],ppl:['ranger','hiker','ranger'],b:{azure:6,shama:4,javan:2,eye:2,bulbul:2,magpie:5,oriole:2,eagle:2}},
-{n:'工地',th:'city',pn:2,d:'機具聲很大，鳥停一下就走',amb:.55,s:73,goal:650,gap:[3.2,4.3],stay:[3.6,5.6],inv:.62,fl:.85,fn:[2,4],pg:[5,8],ppl:['rider','phone','jogger'],b:{star:6,javan:5,common:5,sparrow:4,crested:3,shrike:2,dove:1}},
-{n:'商店街',th:'city',pn:1,d:'人最多，冠八哥混在白尾八哥裡',amb:.75,s:89,goal:600,gap:[3,4],stay:[4,6.5],inv:.58,fl:.8,fn:[2,3],pg:[3.8,6],ppl:['phone','phone','granny','rider','dog','jogger'],b:{javan:7,common:4,star:4,sparrow:3,crested:6,shrike:2,gos:1}}];
+{n:'大案森林',th:'park',pn:0,d:'人少，先練手感',amb:.9,s:5,goal:450,gap:[2.4,3.4],stay:[12,19],inv:.55,fl:.2,fn:[1,1],pg:[10,15],ppl:['granny','jogger'],b:{javan:6,common:5,shama:3,sparrow:4,bulbul:4,dove:3,crested:1}},
+{n:'像山步道',th:'jungle',pn:0,d:'藍鵲出現，別跟灰喜鵲搞混',amb:.9,s:12,goal:850,gap:[2.2,3.2],stay:[11,18],inv:.5,fl:.2,fn:[1,1],pg:[8,13],ppl:['hiker','hiker','birder'],b:{shama:5,azure:4,javan:2,eye:3,bulbul:2,barbet:3,magpie:3,eagle:1}},
+{n:'觀渡濕地',th:'park',pn:2,d:'埃及聖䴉很值錢，旁邊站著黑面琵鷺',amb:1.1,s:23,goal:1150,gap:[2.4,3.5],stay:[10,17],inv:.5,fl:.45,fn:[1,2],pg:[8,12],ppl:['birder','jogger','dog'],b:{ibis:6,javan:3,common:2,sparrow:3,dove:2,bulbul:2,spoon:5,shrike:1,crested:1}},
+{n:'勇和巷弄',th:'city',pn:0,d:'到處是窗戶，鳥一群一群來',amb:.8,s:37,goal:500,gap:[3.6,4.8],stay:[5.5,8.5],inv:.6,fl:.75,fn:[1,3],pg:[7,11],ppl:['granny','phone','dog'],b:{javan:5,common:6,star:4,sparrow:4,dove:2,bulbul:2,crested:2,shrike:1}},
+{n:'溪投竹林',th:'jungle',pn:1,d:'安靜得可怕，槍聲傳得很遠',amb:1.35,s:41,goal:750,gap:[2.1,3],stay:[9,15],inv:.48,fl:.15,fn:[1,1],pg:[8,12],ppl:['hiker','ranger','birder'],b:{shama:6,azure:4,javan:1,eye:3,barbet:3,magpie:3,oriole:4,eagle:2}},
+{n:'台忠公園',th:'park',pn:1,d:'遊客不斷，什麼鳥都有',amb:1,s:53,goal:1300,gap:[2.2,3.2],stay:[8,14],inv:.5,fl:.4,fn:[1,2],pg:[5.5,8.5],ppl:['granny','jogger','dog','birder','phone'],b:{javan:5,common:4,star:2,shama:2,ibis:4,azure:2,sparrow:3,bulbul:2,dove:2,crested:4,gos:2,spoon:2}},
+{n:'拾分瀑布',th:'jungle',pn:2,d:'水聲蓋過槍聲，但巡山員很多',amb:.6,s:67,goal:1350,gap:[2,2.9],stay:[7,12],inv:.48,fl:.3,fn:[1,2],pg:[5,8],ppl:['ranger','hiker','ranger'],b:{azure:6,shama:4,javan:2,eye:2,bulbul:2,magpie:5,oriole:2,eagle:2}},
+{n:'漆期工地',th:'city',pn:2,d:'機具聲很大，鳥停一下就走',amb:.55,s:73,goal:650,gap:[3.2,4.3],stay:[3.6,5.6],inv:.62,fl:.85,fn:[2,4],pg:[5,8],ppl:['rider','phone','jogger'],b:{star:6,javan:5,common:5,sparrow:4,crested:3,shrike:2,dove:1}},
+{n:'西悶町',th:'city',pn:1,d:'人最多，冠八哥混在白尾八哥裡',amb:.75,s:89,goal:600,gap:[3,4],stay:[4,6.5],inv:.58,fl:.8,fn:[2,3],pg:[3.8,6],ppl:['phone','phone','granny','rider','dog','jogger'],b:{javan:7,common:4,star:4,sparrow:3,crested:6,shrike:2,gos:1}}];
 const LV={};STG.forEach((L,i)=>{L.i=i;L.per=TH[L.th].per.filter(p=>p[0]>L.pn*W+45&&p[0]<L.pn*W+W-45).map(p=>[p[0]-L.pn*W,...p.slice(1)]);const K=KIND[L.n==='工地'?'site':L.th];L.cov=SPOT[i%3].slice(0,i<6?8:7).map(([x,z],j)=>[x,K[j],z]);LV[i+1]=L});
 /* difficulty: goal share, time between walkers, police speed, width of his sight, how fast people get suspicious */
 const DF={easy:{n:'輕鬆',g:.6,pg:1.4,v:.85,half:.42,q:.75},norm:{n:'標準',g:1,pg:1,v:1,half:.5,q:1},hard:{n:'硬派',g:1.45,pg:.74,v:1.2,half:.6,q:1.3}},df=()=>DF[sv.d];
 /* best single run found by testing all 64 gun and gear combinations at every cover with a perfect-aim player */
-const TOP={easy:[2657,5710,7689,4406,4806,8525,7104,5222,5688],norm:[2731,6202,7689,4281,4814,8481,7108,5403,5740],hard:[2731,6566,7689,4151,4662,8495,7097,5389,5810]},topOf=k=>TOP[sv.d][k-1];
+const TOP={easy:[2657,5710,7689,4406,4806,8525,7104,5222,5688],norm:[2731,6202,7689,4281,4814,8481,7108,5403,5740],hard:[2731,6566,7689,4151,4662,8495,7097,5389,5810]},topOf=k=>TOP[sv.d][k-1],limOf=k=>LV[k].lim,LIMSUM=()=>STG.reduce((n,_,i)=>n+LV[i+1].lim,0);
 const goalOf=k=>Math.round(LV[k].goal*df().g/10)*10;
 const GUN={
 p1:{n:'彈簧手槍',mag:12,rt:.85,io:[.3,.4],sp:108,v:820,lv:2,rl:1.5,d:'拉一下打一發。聲音小，但子彈亂飄，要靠近一點、瞄久一點。'},
@@ -533,7 +539,10 @@ for(const k in LV){const L=LV[k],C=L,q=seed(C.s*7919),rg=(a,b)=>a+q()*(b-a),busy
  L.sc.sort((a,b)=>a.t-b.t);
  /* upper bound: every invasive bird hit in one unbroken streak, cheapest first, then every bonus */
  const v=L.sc.filter(e=>S[e.id].k==='inv').map(e=>S[e.id].p).sort((a,b)=>a-b);L.kinds=[...new Set(L.sc.map(e=>e.id).filter(i=>S[i].k==='inv'))];
- L.cap=Math.round(v.reduce((n,p,i)=>n+Math.round(p*Math.min(2,1+i*.1)),0)*(1+EV.reduce((n,e)=>n+e.b,0)))}
+ /* limit: every invasive bird in one unbroken streak (cheapest first so the big ones get x2), all 5 hidden bonuses, all 4 gear left home.
+    Native birds are worth taking only at the very end, and only if their points beat losing 零誤傷; take whichever is higher. */
+ const A=v.reduce((n,p,i)=>n+Math.round(p*Math.min(2,1+i*.1)),0),Cm=L.sc.filter(e=>S[e.id].k==='com').reduce((n,e)=>n+S[e.id].p,0),eb=EV.reduce((n,e)=>n+e.b,0),gb=.2;
+ L.lim=Math.max(Math.round(A*(1+eb+gb)),Math.round((A+Cm)*(1+eb-.15+gb)))}
 
 /* walkers: same seconds every time for a given difficulty */
 function walkers(k){const L=LV[k],q=seed(L.s*104729),rg=(a,b)=>a+q()*(b-a),o=[];for(let i=0;i<9;i++)q();for(let t=3;t<TLIM-4;t+=rg(...L.pg)*df().pg)o.push({t,k:L.ppl[q()*L.ppl.length|0],d:q()<.5?1:-1,near:q()<.42});return o}
@@ -623,7 +632,11 @@ function copNext(p){const cs=LV[lv].cov.filter(k=>!p.seen.includes(k)).sort((a,b
 function copSend(p,x,z){const k=LV[lv].cov.find(k=>Math.abs(k[2]-z)<.12&&Math.abs(k[0]-x)<90);p.tg={x:k?k[0]:x,z:k?k[2]:z,k};if(k&&!p.seen.includes(k))p.seen.push(k);p.st='walk';p.busy=2.5}
 
 function bust(p){if(run.done)return;run.done=1;finish(false,p)}
-const LAST=STG.length,TOPS=[[.5,'鳥界傳奇'],[.36,'外來種剋星'],[.24,'巷口高手'],[-9,'熟手']];
+const LAST=STG.length;
+/* eight ranks for clearing all nine stages, by total over the sum of the stage limits; each comes with its own award ceremony */
+const RK=[{p:0,n:'菜鳥打鳥人',a:'麻雀叼來一張皺巴巴的獎狀'},{p:.18,n:'見習獵人',a:'阿嬤推著菜籃車來請你喝一瓶'},{p:.27,n:'公園常客',a:'鄰居的狗叼來一個飛盤'},{p:.37,n:'巷口高手',a:'外送員送來一座便當獎盃'},
+ {p:.48,n:'外來種剋星',a:'本土鳥排排站，頒你銅牌'},{p:.6,n:'生態守門員',a:'臺灣藍鵲停上你的肩膀，賞鳥人狂拍'},{p:.72,n:'鳥界傳奇',a:'煙火、金獎盃，外來種舉白旗'},{p:.85,n:'打鳥之神',a:'？？？'}];
+const rankOf=t=>{let i=0;RK.forEach((x,j)=>{if(t/LIMSUM()>=x.p)i=j});return i};
 function finish(ok){music(false);
  const r=run,L=LV[lv],c=cur(),k=+lv,won=ok&&r.inv>=MIN&&r.s>0?EV.filter(e=>e.f(r)):[],fresh=won.filter(e=>!sv.tips[e.k]);for(const e of won)sv.tips[e.k]=1;
  const bare=GEAR.filter(g=>!sv[g]).length,get=r.get=ok?Math.max(0,Math.round(r.s*(1+won.reduce((n,e)=>n+e.b,0)+bare*.05))):0,pass=ok&&get>=r.goal,all=pass&&k===LAST,R=runRec(),prev=R.st[k]||0;
@@ -631,15 +644,75 @@ function finish(ok){music(false);
  if(all)R.end='clear';else if(!ok){R.end=r.why==='time'?'time':'caught';R.at=k}
  const b=sv.best[sv.d]||(sv.best[sv.d]={at:0,tot:0,clear:0});b.at=Math.max(b.at,pass?k:k-1);b.tot=Math.max(b.tot,tot);if(all)b.clear++;
  if(pass&&!all){c.at=k+1;c.tot=tot}else if(!ok||all){c.at=1;c.tot=0;c.rid=0}else c.tot=tot;save();
- const cap=TOP[sv.d].reduce((n,x)=>n+x,0);
+ const rk=all?rankOf(tot):-1;if(all){R.rk=rk;sv.aw=sv.aw||{};sv.aw[sv.d]=Math.max(sv.aw[sv.d]??-1,rk);sv.eggs=sv.eggs||[];if(!sv.eggs.includes(rk))sv.eggs.push(rk);save()}
  $('et').textContent=all?'全部破關！':pass?'過關！':ok?'分數不夠':'Game over';$('end').classList.toggle('bad',!pass);
- $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}，稱號「${TOPS.find(q=>tot/cap>=q[0])[1]}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。重打這一關只算最高的一次`+(prev?`，目前最高 ${Math.max(prev,get)} 分。`:'。'):(r.why==='time'?'時間到還沒離開，巡邏車把出口堵住了。':'警察認出你的衣服。')+`倒在第 ${k} 關，這一輪總分 ${tot} 分已記入記分板，從第一關重新開始。`;
+ $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}（極限 ${LIMSUM()} 的 ${Math.round(tot/LIMSUM()*100)}%），第 ${rk+1} 級「${RK[rk].n}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。重打這一關只算最高的一次`+(prev?`，目前最高 ${Math.max(prev,get)} 分。`:'。'):(r.why==='time'?'時間到還沒離開，巡邏車把出口堵住了。':'警察認出你的衣服。')+`倒在第 ${k} 關，這一輪總分 ${tot} 分已記入記分板，從第一關重新開始。`;
  $('again').textContent=all?'再挑戰一次':pass?`下一關：${STG[k].n}`:ok?'重打這一關':'從第一關開始';
  const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${bare*5}%`]]:[]),['結算',get],['門檻',r.goal],...(prev&&ok?[['本關之前最高',prev]]:[]),['這一輪總分',tot],[`測試最高分 ${topOf(k)}`,Math.round(get/topOf(k)*100)+'%']];
  $('el').innerHTML=rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('got').innerHTML=Object.entries(r.log||{}).map(([k,n])=>`<span class="${S[k].k}"><img src="photos/${k}.jpg" alt="">${S[k].n} ×${n}</span>`).join('');
  if(pass){tone(523,.15,'triangle',.12);setTimeout(()=>tone(784,.25,'triangle',.12),140)}else tone(300,.8,'sawtooth',.12,60);
- show('end')}
+ show('end');if(all)setTimeout(()=>award(rk,tot,1),60)}
+
+/* ---------- award ceremony: one scene per rank ---------- */
+let AW=null;
+function award(rk,tot,live){AW={rk,tot,live,t0:performance.now(),fx:[],nx:0};$('awt').textContent=`第 ${rk+1} 級　${RK[rk].n}`;
+ $('awd').textContent=tot!=null?`${df().n}難度全破　總分 ${tot}　極限的 ${Math.round(tot/LIMSUM()*100)}%`:'重播頒獎典禮';$('awn').hidden=!(rk<7);
+ if(rk<7)$('awn').textContent=`下一級「${RK[rk+1].n}」：總分要到極限的 ${Math.round(RK[rk+1].p*100)}%，約 ${Math.ceil(RK[rk+1].p*LIMSUM()/10)*10} 分`;
+ show('award');wake();if(ac&&!sv.mute){const t=ac.currentTime,N=[0,4,7,12,16,19,24,28].slice(0,3+Math.ceil(rk*5/7));N.forEach((n,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=i%2?'square':'sawtooth';o.frequency.value=hz(60+n);g.gain.setValueAtTime(.0001,t+i*.13);g.gain.exponentialRampToValueAtTime(.08,t+i*.13+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.13+(i===N.length-1?1.4:.3));o.connect(g).connect(ac.destination);o.start(t+i*.13);o.stop(t+i*.13+1.5)})}
+ requestAnimationFrame(awLoop)}
+function awLoop(now){if(!AW||$('award').hidden)return;const v=$('ac'),c=v.getContext('2d'),t=(now-AW.t0)/1000;c.setTransform(1,0,0,1,0,0);awDraw(c,AW.rk,t);requestAnimationFrame(awLoop)}
+function hero(c,x,y,arm,face=1){ /* the player, front-ish view, feet at x,y; arm 0..1 raises the right arm */
+ c.save();c.translate(x,y);c.scale(face,1);el(c,0,2,40,8,'#0004');ln(c,'#2c3d55',21,-12,-70,-13,0);ln(c,'#2c3d55',21,12,-70,13,0);
+ rr(c,-29,-146,58,84,19,'#2d8fa0');rr(c,-20,-136,40,56,11,'#f0a21f');rr(c,-13,-110,26,24,6,'#d68712');
+ ln(c,'#2d8fa0',14,-25,-130,-34,-100,-30,-76);el(c,-30,-74,7,7,'#e8b489');
+ const ay=-130-arm*70,ax=36+arm*6;ln(c,'#2d8fa0',14,25,-130,ax,(ay-130)/2+(1-arm)*20,ax,ay);el(c,ax,ay,8,8,'#e8b489');
+ el(c,0,-164,20,22,'#e8b489');c.fillStyle='#231a17';c.beginPath();c.arc(0,-162,21,.1,PI-.1);c.fill();c.fillStyle='#e2322b';c.beginPath();c.arc(0,-168,22,PI,TAU);c.fill();rr(c,-22,-171,44,9,3,'#b82620');
+ el(c,-7,-160,2.6,3.2,'#231a17');el(c,7,-160,2.6,3.2,'#231a17');ln(c,'#8a4a2a',2.4,-7,-149,0,-145,7,-149);c.restore();return [x+face*ax,y+ay]}
+function cup(c,x,y,k,col,lab){c.save();c.translate(x,y);c.scale(k,k);const g=c.createLinearGradient(-30,0,30,0);g.addColorStop(0,col[0]);g.addColorStop(.5,col[1]);g.addColorStop(1,col[0]);
+ c.fillStyle=g;c.beginPath();c.moveTo(-30,-70);c.lineTo(30,-70);c.quadraticCurveTo(30,-20,6,-12);c.lineTo(6,0);c.lineTo(-6,0);c.lineTo(-6,-12);c.quadraticCurveTo(-30,-20,-30,-70);c.fill();
+ c.strokeStyle=col[0];c.lineWidth=6;c.beginPath();c.arc(-30,-52,12,PI*.5,PI*1.5);c.stroke();c.beginPath();c.arc(30,-52,12,-PI*.5,PI*.5);c.stroke();rr(c,-20,0,40,10,3,col[0]);if(lab)tx(c,lab,0,-48,15,'#fff');c.restore()}
+function medal(c,x,y,col,n){ln(c,'#c8322b',6,x-14,y-60,x,y-12,x+14,y-60);el(c,x,y,17,17,col[0]);el(c,x,y,12,12,col[1]);tx(c,n,x,y+1,13,'#fff')}
+function bubble(c,s,x,y){c.font='900 26px "Noto Sans TC","Microsoft JhengHei",sans-serif';const w=c.measureText(s).width+34;rr(c,x-w/2,y-28,w,52,16,'#fff');c.fillStyle='#fff';c.beginPath();c.moveTo(x-10,y+22);c.lineTo(x+4,y+40);c.lineTo(x+12,y+22);c.fill();c.fillStyle='#173a41';c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y)}
+function boom(t){if(t>AW.nx){AW.nx=t+.45+Math.random()*.5;const x=200+Math.random()*880,y=90+Math.random()*200,h=Math.random()*360;for(let i=0;i<46;i++){const a=i/46*TAU,v=150+Math.random()*90;AW.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1.3,f:`hsl(${h+Math.random()*40},95%,62%)`})}}}
+function confetti(t,n){while(AW.fx.length<n)AW.fx.push({x:Math.random()*1280,y:-20-Math.random()*400,vx:Math.random()*40-20,vy:80+Math.random()*90,l:99,cf:1,r:Math.random()*6,f:pick(['#ffdc3a','#e2322b','#2d8fa0','#fff','#7ad06b'])})}
+function awDraw(c,rk,t){const dt=1/60,W2=1280,FY=600,ease=k=>1-(1-clamp(k,0,1))**3;
+ /* sky darkens and warms as the rank climbs */
+ const sky=[['#bfe3ea','#f6e7c1'],['#a9dbe4','#f8d9a5'],['#8fd0dc','#f9cc8e'],['#f39a5b','#ffd27a'],['#3b7d8f','#e8b665'],['#24546a','#d98d52'],['#101e3a','#4b2a5e'],['#050611','#2b1450']][rk],g=c.createLinearGradient(0,0,0,720);
+ g.addColorStop(0,sky[0]);g.addColorStop(1,sky[1]);c.fillStyle=g;c.fillRect(0,0,W2,720);
+ if(rk===7){c.save();c.translate(640,330);c.rotate(t*.25);for(let i=0;i<18;i++){c.rotate(TAU/18);c.fillStyle=i%2?'#ffe27a22':'#ffffff14';c.beginPath();c.moveTo(0,0);c.lineTo(900,-80);c.lineTo(900,80);c.fill()}c.restore();
+  c.save();c.globalAlpha=clamp((t-1)/2,0,1)*(.55+.15*Math.sin(t*3));tx(c,'神',640,250,300,'#ffe27a');c.restore()}
+ if(rk>=4){c.fillStyle='#ffffff10';for(let i=0;i<3;i++){c.beginPath();c.moveTo(300+i*340,0);c.lineTo(520+i*120+Math.sin(t+i)*80,FY);c.lineTo(400+i*120+Math.sin(t+i)*80,FY);c.lineTo(260+i*340,0);c.fill()}}
+ /* ground, podium */
+ c.fillStyle=rk>=6?'#1b2a36':'#5da35a';c.fillRect(0,FY,W2,120);c.fillStyle=rk>=6?'#26394a':'#4f9350';c.fillRect(0,FY,W2,14);
+ rr(c,520,FY-70,240,80,8,'#e9edf0');rr(c,520,FY-70,240,16,8,'#fff');tx(c,'1',640,FY-26,40,rk>=6?'#ffcf3a':'#e2322b');
+ /* hero bobs, rank 8 floats */
+ const lift=rk===7?ease((t-2)/2)*40+Math.sin(t*2)*6:Math.abs(Math.sin(t*4))*(t>2?4:0),up=rk>=3?ease((t-2.2)/.6):rk===1?ease((t-3)/.5):0,hand=hero(c,640,FY-70-lift,up);
+ /* props per rank */
+ if(rk===0){const k=clamp(t/2.6,0,1),x=-60+k*700,y=160+Math.sin(k*PI)*-60+k*(FY-70-210-160),fall=t>2.6;
+  if(!fall){c.save();c.translate(x,y);c.scale(1.6,1.6);bird(c,S.sparrow,true,t*14);c.restore();c.save();c.translate(x+12,y+22);c.rotate(-.2);rr(c,-26,0,52,36,2,'#fbf6e6');c.restore()}
+  else{const yy=Math.min(FY-70-200,y+(t-2.6)*260);c.save();c.translate(646,yy);c.rotate(.12*Math.sin(t*3));rr(c,-30,0,60,40,2,'#fbf6e6');for(let i=0;i<3;i++)ln(c,'#b9a27a',2,-20,10+i*9,20,10+i*9);c.restore();
+   c.save();c.translate(640+(t-2.6)*260,y-(t-2.6)*120);c.scale(1.6,1.6);bird(c,S.sparrow,true,t*14);c.restore();if(t>3.4)bubble(c,'獎狀：恭喜你沒被抓',640,180)}}
+ if(rk===1){const x=Math.max(840,1400-t*220);c.save();c.translate(x,FY);c.scale(-1.5,1.5);person(c,PPL.granny,t*6,x>840,0,'walk');c.restore();
+  if(t>2.6)bubble(c,'少年仔，請你喝這罐',880,300);if(up>0){rr(c,hand[0]-8,hand[1]-40,16,34,6,'#fff');rr(c,hand[0]-8,hand[1]-40,16,10,4,'#e2322b')}}
+ if(rk===2){const x=Math.max(860,1400-t*240);c.save();c.translate(x,FY);c.scale(-1.5,1.5);person(c,PPL.dog,t*7,x>860,0,'walk');c.restore();
+  const k=clamp((t-2.4)/1.2,0,1);if(t>2.4){const fx=860-k*(860-hand[0]),fy=FY-90-Math.sin(k*PI)*220+k*(hand[1]-(FY-90));c.save();c.translate(fx,fy);c.rotate(t*12*(1-k));el(c,0,0,30,9,'#ff6a2a');tx(c,'常客',0,0,12,'#fff');c.restore()}
+  if(t>3.8)bubble(c,'汪！（牠說認得你）',900,320)}
+ if(rk===3){const x=Math.max(860,1500-t*400);c.save();c.translate(x,FY);c.scale(-1.5,1.5);person(c,PPL.rider,t*9,x>860,0,'walk');c.restore();
+  if(t>1.7)bubble(c,'您的獎盃到了，記得給五星',880,290);if(up>0){c.save();c.translate(hand[0],hand[1]-10);rr(c,-40,-44,80,46,6,'#8a5a2b');rr(c,-40,-50,80,12,4,'#b37a3c');cup(c,0,-50,.55,['#c79a2e','#ffe07a']);tx(c,'巷口高手',0,-20,13,'#fff');c.restore()}}
+ if(rk===4){ln(c,'#26303a',3,0,240,W2,232);const L=['barbet','eye','bulbul','sparrow','dove','barbet','eye'];L.forEach((id,i)=>{const x=150+i*150,dl=i*.25,y=232-Math.abs(Math.sin((t-dl)*5))*(t>2?10:0);if(t>dl){c.save();c.translate(x,y);c.scale(i<3?1.5:-1.5,1.5);bird(c,S[id],false,0,{act:t>2.5&&(t*2+i)%3<.6?'alert':''});c.restore()}});
+  if(t>2.4)bubble(c,'謝謝你！',640,150);if(t>1.6)medal(c,640,FY-70-lift-90,['#a8642a','#d48d4a'],'銅')}
+ if(rk===5){const k=ease((t-.5)/1.6),mx=-80+k*(640+40+80),my=120+k*(FY-70-150-120);c.save();c.translate(k<1?mx:668,k<1?my:FY-70-150-lift);c.scale(1.4,1.4);bird(c,S.magpie,k<1,t*10);c.restore();
+  c.save();c.translate(930,FY);c.scale(-1.5,1.5);person(c,PPL.birder,0,0,0,'look');c.restore();c.save();c.translate(330,FY);c.scale(1.5,1.5);person(c,PPL.birder,0,0,0,'look');c.restore();
+  if(t>2&&(t*3%1)<.12){c.fillStyle='#ffffffb0';c.fillRect(0,0,W2,720)}medal(c,640,FY-70-lift-90,['#8b98a3','#d3dde3'],'銀');if(t>2.4)bubble(c,'喀嚓喀嚓喀嚓',930,280)}
+ if(rk>=6){boom(t);if(rk===6){[['javan',140],['ibis',260],['common',1020],['star',1140]].forEach(([id,x],i)=>{const k=ease((t-1-i*.3)/1),y=FY-80-k*40,fl=Math.sin(t*6+i)*.2;if(t>1+i*.3){c.save();c.translate(x,y);ln(c,'#8a6a4a',3,0,0,0,-90);c.save();c.translate(0,-90);c.rotate(fl);c.fillStyle='#fff';c.fillRect(0,0,44,28);c.restore();c.scale(x<640?1.4:-1.4,1.4);bird(c,S[id],false,0);c.restore()}});if(t>3)bubble(c,'我們投降！',200,320)}
+  if(up>0)cup(c,hand[0],hand[1]-6,1.15,['#c79a2e','#ffe07a'],rk===7?'神':'傳奇');
+  if(rk===7){c.save();c.translate(1000,FY);c.scale(-1.6,1.6);person(c,PPL.cop,0,0,0,'look');c.restore();ln(c,'#2b4f86',14,1000-20,FY-200,1000-34,FY-246,1000-52,FY-252);if(t>2.6)bubble(c,'致敬！',1000,300);
+   const ids=['javan','azure','barbet','eye','magpie','sparrow','shama','oriole'];ids.forEach((id,i)=>{const a=t*1.4+i/ids.length*TAU,R=150+Math.sin(t*2+i)*10;c.save();c.translate(640+Math.cos(a)*R*1.5,FY-70-lift-110+Math.sin(a)*R*.45-70);c.scale(Math.sin(a)>0?-1.1:1.1,1.1);bird(c,S[id],true,t*12+i);c.restore()})}}
+ /* particles */
+ if(rk>=3)confetti(t,rk*22);for(const f of AW.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.cf){f.r+=dt*6;if(f.y>740){f.y=-20;f.x=Math.random()*W2}c.save();c.translate(f.x,f.y);c.rotate(f.r);c.fillStyle=f.f;c.fillRect(-5,-3,10,6);c.restore()}else{f.vy+=120*dt;f.l-=dt;c.globalAlpha=clamp(f.l,0,1);el(c,f.x,f.y,3,3,f.f);c.globalAlpha=1}}
+ AW.fx=AW.fx.filter(f=>f.cf||f.l>0);
+ const a=clamp((t-.3)/.6,0,1);c.globalAlpha=a;rr(c,340,24,600,74,37,'#0d2a31d0');tx(c,RK[rk].n,640,61,46,rk>=6?'#ffcf3a':'#fff');c.globalAlpha=1}
 
 /* ---------- update ---------- */
 function upBirds(dt,act){
@@ -775,17 +848,19 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;phone(dt);
  if(mode==='play'||mode==='home'||mode==='end')render();requestAnimationFrame(loop)}
 
 /* ---------- menus ---------- */
-function show(m){if(m!=='play')music(false);mode=m;$('tc').hidden=!(m==='play'&&mob());for(const i of ['home','prep','guide','how','end','board'])$(i).hidden=i!==m;const p=m==='play';$('hud').hidden=!p;$('pad').hidden=!p||mob();$('stage').classList.toggle('play',p);$('bp').textContent='暫停';
+function show(m){if(m!=='play')music(false);mode=m;$('tc').hidden=!(m==='play'&&mob());for(const i of ['home','prep','guide','how','end','board','award'])$(i).hidden=i!==m;const p=m==='play';$('hud').hidden=!p;$('pad').hidden=!p||mob();$('stage').classList.toggle('play',p);$('bp').textContent='暫停';
  if(m==='home'){lv='2';birds=[];ppl=[];for(let i=0;i<6;i++)addBird(0,0,true);shots=[];fx=[];msg=[];brk=[];run=null;home()}
  if(m==='prep')prep();if(m==='board')board();if(m==='guide')guide();if(!p){aim.down=false;key.l=key.r=key.u=key.d=0}size();$(m)?.querySelector('button:not(:disabled)')?.focus({preventScroll:true});if($(m))$(m).scrollTop=0}
 const EN={go:['進行中','com'],clear:['全破','inv'],caught:['被抓','pro'],time:['超時','pro'],quit:['放棄','com']};
 let bdD;
 function board(){bdD=bdD||sv.d;$('bd').innerHTML=Object.entries(DF).map(([k,d])=>`<button type="button" id="b-${k}" data-bd="${k}" aria-pressed="${bdD===k}">${d.n}</button>`).join('');
+ const eg=sv.eggs||[];$('aw8').innerHTML=RK.map((x,i)=>`<button type="button" data-aw="${i}" ${eg.includes(i)?'':'disabled'}><b>${i+1}．${eg.includes(i)?x.n:'？？？'}</b>${eg.includes(i)?x.a:`極限的 ${Math.round(x.p*100)}% 以上`}</button>`).join('');
  const L=sv.log.filter(x=>x.d===bdD),head=`<tr><th>時間</th><th>結果</th><th>到達</th>${STG.map((x,i)=>`<th>${i+1} ${x.n}</th>`).join('')}<th>總分</th></tr>`,cid=cur&&sv.runs[bdD].rid;
- const row=x=>`<tr class="${x.id===cid&&x.end==='go'?'now':''}"><td>${x.t}</td><td><span class="tag ${EN[x.end][1]}">${EN[x.end][0]}</span></td><td>第 ${x.at} 關</td>${STG.map((_,i)=>x.st[i+1]!==undefined?`<td>${x.st[i+1]}</td>`:'<td class="x">－</td>').join('')}<td class="t">${sum(x)}</td></tr>`;
+ const row=x=>`<tr class="${x.id===cid&&x.end==='go'?'now':''}"><td>${x.t}</td><td><span class="tag ${EN[x.end][1]}">${EN[x.end][0]}${x.end==='clear'&&x.rk!=null?'・'+RK[x.rk].n:''}</span></td><td>第 ${x.at} 關</td>${STG.map((_,i)=>x.st[i+1]!==undefined?`<td>${x.st[i+1]}</td>`:'<td class="x">－</td>').join('')}<td class="t">${sum(x)}</td></tr>`;
  const empty=`<tr><td colspan="13">還沒有紀錄，打完一關就會出現。</td></tr>`;
  $('bt').innerHTML=head+(L.length?L.slice().sort((a,b)=>sum(b)-sum(a)).slice(0,10).map(row).join(''):empty);
  $('bl2').innerHTML=head+(L.length?L.slice(0,20).map(row).join(''):empty)}
+$('awgo').onclick=()=>show('end');
 let thumbT;
 /* paint the nine small views one at a time so the menu shows at once */
 function thumbs(){clearTimeout(thumbT);const L=[...$('maps').querySelectorAll('canvas')];const next=()=>{const v=L.shift();if(!v||mode!=='home')return;v.getContext('2d').drawImage(bgOf(v.dataset.k),300,150,1320,825,0,0,160,100);thumbT=setTimeout(next,16)};thumbT=setTimeout(next,60)}
@@ -799,7 +874,7 @@ const pips=(n,m)=>`<span class="pip">${Array.from({length:m},(_,i)=>`<i class="$
 /* choose a gun before every stage */
 function prep(){const k=String(cur().at),L=LV[k];lv=k;$('pt').textContent=`第 ${k} 關　${L.n}`;$('pd').textContent=L.d+'。';
  const crowd=walkers(k).length,names=t=>Object.keys(L.b).filter(i=>S[i].k===t).sort((a,b)=>L.b[b]-L.b[a]).map(i=>S[i].n).join('、');
- $('pl').innerHTML=[['難度',df().n],['過關門檻',goalOf(k)+' 分'],['測試最高分',topOf(k)+' 分'],['路人',crowd+' 位'],['槍聲傳遞',L.amb>1.05?'遠':L.amb<.8?'近':'普通'],['外來種',names('inv')],['保育類',names('pro')],['這一輪總分',cur().tot+' 分'],...(()=>{const R=sv.log.find(x=>x.id===cur().rid&&x.end==='go');return R&&R.st[k]!==undefined?[['本關目前最高',R.st[k]+' 分']]:[]})()].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
+ $('pl').innerHTML=[['難度',df().n],['過關門檻',goalOf(k)+' 分'],['極限分數',limOf(k)+' 分'],['路人',crowd+' 位'],['槍聲傳遞',L.amb>1.05?'遠':L.amb<.8?'近':'普通'],['外來種',names('inv')],['保育類',names('pro')],['這一輪總分',cur().tot+' 分'],...(()=>{const R=sv.log.find(x=>x.id===cur().rid&&x.end==='go');return R&&R.st[k]!==undefined?[['本關目前最高',R.st[k]+' 分']]:[]})()].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('pc').getContext('2d').drawImage(bgOf(k),0,180,1920,800,0,0,960,400);
  $('guns').innerHTML=Object.entries(GUN).map(([i,g])=>`<div class="card" data-on="${sv.gun===i?1:0}"><canvas width="520" height="184"></canvas><strong>${g.n}</strong><p>${g.d}</p><span>音量 ${vol(i).lv} 級</span>${pips(vol(i).lv,5)}<span>集彈</span>${pips(Math.min(5,{p1:1,smg:2,p2:3,rif:5}[i]+(sv.scope?1:0)),5)}<span>收槍 ${(g.io[1]*ioq()).toFixed(1)} 秒，拿槍 ${(g.io[0]*ioq()).toFixed(1)} 秒</span><button type="button" id="g-${i}" data-gun="${i}" aria-pressed="${sv.gun===i}">${sv.gun===i?'帶這把':'選這把'}</button></div>`).join('');
  $('guns').querySelectorAll('canvas').forEach((v,n)=>{const c=v.getContext('2d'),i=Object.keys(GUN)[n],z=i==='rif'||i==='smg'?2.2:2.5;c.translate(i==='rif'?205:i==='smg'?220:200,i[0]==='p'?106:112);c.scale(z,z);drawGun(c,i)});
@@ -822,6 +897,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.big)big(d.big);else if(d.x)$('big').close();else if(d.flt){flt=d.flt;guide();$('f-'+flt).focus()}else if(d.go)show(d.go);
  else if(d.gun){sv.gun=d.gun;save();prep();$('g-'+d.gun).focus({preventScroll:true});tone(600,.08,'triangle',.1)}
  else if(d.eq){sv[d.eq]=!sv[d.eq];save();prep();$('e-'+d.eq).focus({preventScroll:true});tone(520,.07,'triangle',.1)}
+ else if(d.aw){award(+d.aw,null,0)}
  else if(d.bd){bdD=d.bd;board();$('b-'+d.bd).focus()}
  else if(d.d){sv.d=d.d;save();home();$('d-'+d.d).focus()}});
 $('begin').onclick=()=>{if(mob())full();start(String(cur().at))};
