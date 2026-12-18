@@ -141,7 +141,7 @@ button:disabled{opacity:.5;cursor:default}
 <dialog id="big"></dialog>
 <section id="board" class="sheet panel" hidden><header><h2>記分板</h2><button type="button" data-go="home">回主畫面</button></header>
  <p>每一輪從第一關開始，被抓、超時或放棄就結束。各關以那一輪裡的最高分計算，總分是九關加總。</p>
- <div class="row" id="bd"></div><h3>全破頒獎（8 級）</h3><p>總分對九關極限分數加總的比例決定等級，每一級的頒獎典禮都不一樣。拿過的可以重播。</p><div id="aw8"></div><h3>最高總分</h3><div class="scroll"><table id="bt"></table></div><h3>最近紀錄</h3><div class="scroll"><table id="bl2"></table></div></section>
+ <div class="row" id="bd"></div><h3>頒獎典禮</h3><p>九關全破就有頒獎典禮，總分越高獎越大。拿過的獎會亮起，可以重播。</p><div id="aw8"></div><h3>最高總分</h3><div class="scroll"><table id="bt"></table></div><h3>最近紀錄</h3><div class="scroll"><table id="bl2"></table></div></section>
 <style>
 #board table{border-collapse:collapse;width:100%;min-width:640px;background:#fff;color:var(--ink);border-radius:10px;overflow:hidden;font-size:14px}
 #board th,#board td{padding:7px 8px;text-align:right;border-bottom:1px solid #d6e5e7;white-space:nowrap}#board th{background:#d9eef0;font-weight:900}
@@ -167,7 +167,7 @@ button:disabled{opacity:.5;cursor:default}
  <div class="row"><button type="button" id="awgo">看結算</button><button type="button" data-go="board">記分板</button><button type="button" data-go="home">主畫面</button></div></div></section>
 <style>#award{align-items:center;padding-block:10px;background:#061a20f0}#award>div{margin:auto;width:min(100%,1000px);text-align:center;color:#fff}
 #ac{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;display:block}#award h2{font-size:clamp(26px,4.5vw,40px);margin:8px 0 0;color:var(--sun)}#award p{margin:4px 0}#awn{opacity:.8;font-size:15px}#award .row{justify-content:center}
-#aw8{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}#aw8 button{padding:10px;border-radius:10px;text-align:left;line-height:1.35;font-size:14px}#aw8 b{display:block;font-size:17px}#aw8 button:disabled{opacity:.55}
+#aw8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:760px}@media(max-width:520px){#aw8{grid-template-columns:repeat(2,minmax(0,1fr))}}#aw8 button{padding:10px;border-radius:10px;text-align:left;line-height:1.35;font-size:14px}#aw8 b{display:block;font-size:17px}#aw8 button:disabled{opacity:.55}
 </style>
 <section id="end" class="sheet" hidden><div><h2 id="et"></h2><p id="ed"></p><ul id="el"></ul><div id="got"></div><div class="row"><button type="button" id="again">再來一趟</button><button type="button" data-go="guide">鳥類圖鑑</button><button type="button" data-go="home">主畫面</button></div></div></section>
 </div>
@@ -657,8 +657,7 @@ function finish(ok){music(false);
 /* ---------- award ceremony: one scene per rank ---------- */
 let AW=null;
 function award(rk,tot,live){AW={rk,tot,live,t0:performance.now(),fx:[],nx:0};$('awt').textContent=`第 ${rk+1} 級　${RK[rk].n}`;
- $('awd').textContent=tot!=null?`${df().n}難度全破　總分 ${tot}　極限的 ${Math.round(tot/LIMSUM()*100)}%`:'重播頒獎典禮';$('awn').hidden=!(rk<7);
- if(rk<7)$('awn').textContent=`下一級「${RK[rk+1].n}」：總分要到極限的 ${Math.round(RK[rk+1].p*100)}%，約 ${Math.ceil(RK[rk+1].p*LIMSUM()/10)*10} 分`;
+ $('awd').textContent=tot!=null?`${df().n}難度全破　總分 ${tot}　極限的 ${Math.round(tot/LIMSUM()*100)}%`:'重播頒獎典禮';$('awn').hidden=true;
  show('award');wake();if(ac&&!sv.mute){const t=ac.currentTime,N=[0,4,7,12,16,19,24,28].slice(0,3+Math.ceil(rk*5/7));N.forEach((n,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=i%2?'square':'sawtooth';o.frequency.value=hz(60+n);g.gain.setValueAtTime(.0001,t+i*.13);g.gain.exponentialRampToValueAtTime(.08,t+i*.13+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.13+(i===N.length-1?1.4:.3));o.connect(g).connect(ac.destination);o.start(t+i*.13);o.stop(t+i*.13+1.5)})}
  requestAnimationFrame(awLoop)}
 function awLoop(now){if(!AW||$('award').hidden)return;const v=$('ac'),c=v.getContext('2d'),t=(now-AW.t0)/1000;c.setTransform(1,0,0,1,0,0);awDraw(c,AW.rk,t);requestAnimationFrame(awLoop)}
@@ -854,7 +853,7 @@ function show(m){if(m!=='play')music(false);mode=m;$('tc').hidden=!(m==='play'&&
 const EN={go:['進行中','com'],clear:['全破','inv'],caught:['被抓','pro'],time:['超時','pro'],quit:['放棄','com']};
 let bdD;
 function board(){bdD=bdD||sv.d;$('bd').innerHTML=Object.entries(DF).map(([k,d])=>`<button type="button" id="b-${k}" data-bd="${k}" aria-pressed="${bdD===k}">${d.n}</button>`).join('');
- const eg=sv.eggs||[];$('aw8').innerHTML=RK.map((x,i)=>`<button type="button" data-aw="${i}" ${eg.includes(i)?'':'disabled'}><b>${i+1}．${eg.includes(i)?x.n:'？？？'}</b>${eg.includes(i)?x.a:`極限的 ${Math.round(x.p*100)}% 以上`}</button>`).join('');
+ const eg=sv.eggs||[];$('aw8').innerHTML=RK.map((x,i)=>`<button type="button" data-aw="${i}" ${eg.includes(i)?'':'disabled'}><b>獎項 ${i+1}</b>${eg.includes(i)?x.n:'？？？'}</button>`).join('');
  const L=sv.log.filter(x=>x.d===bdD),head=`<tr><th>時間</th><th>結果</th><th>到達</th>${STG.map((x,i)=>`<th>${i+1} ${x.n}</th>`).join('')}<th>總分</th></tr>`,cid=cur&&sv.runs[bdD].rid;
  const row=x=>`<tr class="${x.id===cid&&x.end==='go'?'now':''}"><td>${x.t}</td><td><span class="tag ${EN[x.end][1]}">${EN[x.end][0]}${x.end==='clear'&&x.rk!=null?'・'+RK[x.rk].n:''}</span></td><td>第 ${x.at} 關</td>${STG.map((_,i)=>x.st[i+1]!==undefined?`<td>${x.st[i+1]}</td>`:'<td class="x">－</td>').join('')}<td class="t">${sum(x)}</td></tr>`;
  const empty=`<tr><td colspan="13">還沒有紀錄，打完一關就會出現。</td></tr>`;
