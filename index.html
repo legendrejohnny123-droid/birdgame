@@ -77,7 +77,7 @@ button:disabled{opacity:.5;cursor:default}
 #home .lead{margin:16px 0 0;display:inline-block;background:var(--sun);padding:6px 14px;font-weight:900;font-size:clamp(16px,2.2vw,20px)}
 #maps{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;width:100%}
 #maps div{background:#fff;border-radius:8px;overflow:hidden;font-size:14px;font-weight:700;text-align:center;line-height:1.25}
-#maps canvas{width:100%;aspect-ratio:8/5;display:block;background:#1a5a66}#maps span{display:block;padding:5px 3px 6px}
+#maps canvas{width:100%;aspect-ratio:8/5;display:block;background:#1a5a66}#maps span{display:block;padding:5px 2px 6px;white-space:nowrap;overflow:hidden}
 #maps .lock{background:#86a5ab}#maps .lock canvas{filter:grayscale(1) brightness(.6)}#maps .now{background:var(--sun);outline:3px solid var(--sun)}#maps .done{background:#bfe6c9}
 #diff{display:flex;background:#0d2a3180;border-radius:10px;padding:4px;gap:4px}#diff button{background:none;color:#fff}#diff button[aria-pressed=true]{background:#fff;color:var(--ink)}
 #go,#begin{background:var(--red);color:#fff;font-size:20px;font-weight:900;min-height:54px;padding:10px 28px}#begin{align-self:stretch;flex:none;position:sticky;bottom:0;box-shadow:0 0 0 12px var(--teal)}
@@ -228,7 +228,7 @@ const KIND={jungle:['fern','rock','log','stone','fern','log','fern','rock'],park
 /* [x, depth]: 0 front row, about .42 before the path, about .96 behind it */
 const SPOT=[[[170,0],[640,0],[1110,0],[400,.42],[880,.44],[240,.96],[545,.94],[1060,.96]],[[290,0],[740,0],[1120,0],[510,.38],[950,.46],[150,.46],[745,.95],[1090,.97]],[[170,0],[560,0],[960,0],[345,.45],[765,.42],[1130,.5],[250,.96],[900,.95]]];
 const STG=[
-{n:'大案森林',th:'park',pn:0,d:'人少，先練手感',amb:.9,s:5,goal:450,gap:[2.4,3.4],stay:[12,19],inv:.55,fl:.2,fn:[1,1],pg:[10,15],ppl:['granny','jogger'],b:{javan:6,common:5,shama:3,sparrow:4,bulbul:4,dove:3,crested:1}},
+{n:'大案森林公園',th:'park',pn:0,d:'人少，先練手感',amb:.9,s:5,goal:450,gap:[2.4,3.4],stay:[12,19],inv:.55,fl:.2,fn:[1,1],pg:[10,15],ppl:['granny','jogger'],b:{javan:6,common:5,shama:3,sparrow:4,bulbul:4,dove:3,crested:1}},
 {n:'像山步道',th:'jungle',pn:0,d:'藍鵲出現，別跟灰喜鵲搞混',amb:.9,s:12,goal:850,gap:[2.2,3.2],stay:[11,18],inv:.5,fl:.2,fn:[1,1],pg:[8,13],ppl:['hiker','hiker','birder'],b:{shama:5,azure:4,javan:2,eye:3,bulbul:2,barbet:3,magpie:3,eagle:1}},
 {n:'觀渡濕地',th:'park',pn:2,d:'埃及聖䴉很值錢，旁邊站著黑面琵鷺',amb:1.1,s:23,goal:1150,gap:[2.4,3.5],stay:[10,17],inv:.5,fl:.45,fn:[1,2],pg:[8,12],ppl:['birder','jogger','dog'],b:{ibis:6,javan:3,common:2,sparrow:3,dove:2,bulbul:2,spoon:5,shrike:1,crested:1}},
 {n:'勇和巷弄',th:'city',pn:0,d:'到處是窗戶，鳥一群一群來',amb:.8,s:37,goal:500,gap:[3.6,4.8],stay:[5.5,8.5],inv:.6,fl:.75,fn:[1,3],pg:[7,11],ppl:['granny','phone','dog'],b:{javan:5,common:6,star:4,sparrow:4,dove:2,bulbul:2,crested:2,shrike:1}},
@@ -861,6 +861,7 @@ function board(){bdD=bdD||sv.d;$('bd').innerHTML=Object.entries(DF).map(([k,d])=
  $('bt').innerHTML=head+(L.length?L.slice().sort((a,b)=>sum(b)-sum(a)).slice(0,10).map(row).join(''):empty);
  $('bl2').innerHTML=head+(L.length?L.slice(0,20).map(row).join(''):empty)}
 $('awgo').onclick=()=>show('end');
+const fitMaps=()=>requestAnimationFrame(()=>document.querySelectorAll('#maps span').forEach(x=>{x.style.fontSize='';let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>x.clientWidth+1&&f>8){f-=.5;x.style.fontSize=f+'px'}}));addEventListener('resize',fitMaps);
 let thumbT;
 /* paint the nine small views one at a time so the menu shows at once */
 function thumbs(){clearTimeout(thumbT);const L=[...$('maps').querySelectorAll('canvas')];const next=()=>{const v=L.shift();if(!v||mode!=='home')return;v.getContext('2d').drawImage(bgOf(v.dataset.k),300,150,1320,825,0,0,160,100);thumbT=setTimeout(next,16)};thumbT=setTimeout(next,60)}
@@ -869,7 +870,7 @@ function home(){ctlSet();const c=cur(),b=sv.best[sv.d];$('mute').textContent='�
  $('coin').textContent=b?(b.clear?`${df().n}已破關 ${b.clear} 次，最高 ${b.tot} 分`:`${df().n}最遠過了第 ${b.at} 關，最高 ${b.tot} 分`):'';
  $('diff').innerHTML=Object.entries(DF).map(([k,d])=>`<button type="button" id="d-${k}" data-d="${k}" aria-pressed="${sv.d===k}">${d.n}</button>`).join('');
  $('go').textContent=c.at>1?`繼續第 ${c.at} 關（目前 ${c.tot} 分）`:'從第一關開始';$('reset').hidden=c.at<2;
- $('maps').innerHTML=STG.map((l,i)=>`<div class="${i+1<c.at?'done':i+1===c.at?'now':'lock'}"><canvas width="160" height="100" data-k="${i+1}"></canvas><span>${i+1} ${l.n}</span></div>`).join('');thumbs()}
+ $('maps').innerHTML=STG.map((l,i)=>`<div class="${i+1<c.at?'done':i+1===c.at?'now':'lock'}"><canvas width="160" height="100" data-k="${i+1}"></canvas><span>${i+1} ${l.n}</span></div>`).join('');fitMaps();thumbs()}
 const pips=(n,m)=>`<span class="pip">${Array.from({length:m},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}</span>`;
 /* choose a gun before every stage */
 function prep(){const k=String(cur().at),L=LV[k];lv=k;$('pt').textContent=`第 ${k} 關　${L.n}`;$('pd').textContent=L.d+'。';
