@@ -116,7 +116,7 @@ button:disabled{opacity:.5;cursor:default}
  <div style="display:grid;gap:14px">
   <div id="maps"></div>
   <div class="row"><div id="diff" role="group" aria-label="難度"></div><button type="button" id="go" data-go="prep"></button><button type="button" id="reset">重新開始</button></div>
-  <div class="row"><button type="button" data-go="guide">鳥類圖鑑</button><button type="button" data-go="how">玩法</button><button type="button" id="mute">音效：開</button><button type="button" id="mus">音樂：開</button><button type="button" id="ctl"></button><button type="button" id="fs" hidden>全螢幕</button><span class="coin" id="coin"></span></div>
+  <div class="row"><button type="button" data-go="board">記分板</button><button type="button" data-go="guide">鳥類圖鑑</button><button type="button" data-go="how">玩法</button><button type="button" id="mute">音效：開</button><button type="button" id="mus">音樂：開</button><button type="button" id="ctl"></button><button type="button" id="fs" hidden>全螢幕</button><span class="coin" id="coin"></span></div>
   <p class="law">情節純屬虛構。現實中未經許可獵捕野鳥違反《野生動物保育法》，外來種也不能自行射擊。</p>
  </div>
 </section>
@@ -139,9 +139,18 @@ button:disabled{opacity:.5;cursor:default}
 #got{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin:0 0 12px;font-size:13px;font-weight:700}#got img{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border-radius:6px;display:block;border:3px solid #cfe3e6}#got .inv img{border-color:var(--sun)}#got .pro img{border-color:var(--red)}#got span{background:none;color:var(--ink)}
 </style>
 <dialog id="big"></dialog>
+<section id="board" class="sheet panel" hidden><header><h2>記分板</h2><button type="button" data-go="home">回主畫面</button></header>
+ <p>每一輪從第一關開始，被抓、超時或放棄就結束。各關以那一輪裡的最高分計算，總分是九關加總。</p>
+ <div class="row" id="bd"></div><h3>最高總分</h3><div class="scroll"><table id="bt"></table></div><h3>最近紀錄</h3><div class="scroll"><table id="bl2"></table></div></section>
+<style>
+#board table{border-collapse:collapse;width:100%;min-width:640px;background:#fff;color:var(--ink);border-radius:10px;overflow:hidden;font-size:14px}
+#board th,#board td{padding:7px 8px;text-align:right;border-bottom:1px solid #d6e5e7;white-space:nowrap}#board th{background:#d9eef0;font-weight:900}
+#board td:nth-child(-n+3),#board th:nth-child(-n+3){text-align:left}#board td.t{font-weight:900;font-size:16px}#board tr.now td{background:#fff6c8}
+#board td.x{color:#a0b4b8}#board .tag{font-size:13px}#bd button[aria-pressed=true]{background:var(--sun)}
+</style>
 <section id="how" class="sheet panel" hidden><header><h2>玩法</h2><button type="button" data-go="home">回主畫面</button></header>
  <div class="grid">
- <div class="card"><strong>闖關</strong><p>共 9 關，每關 90 秒。在時間內離開，而且結算分數超過門檻，才能到下一關。分數不夠可以重打這關；被警察抓到或超時，就從第一關重來。難度有輕鬆、標準、硬派，影響門檻、路人數量和警察。</p></div>
+ <div class="card"><strong>闖關</strong><p>共 9 關，每關 90 秒。在時間內離開，而且結算分數超過門檻，才能到下一關。分數不夠可以重打這關，只算最高的一次，不會累加；被警察抓到或超時，就從第一關重來。進度會自動存檔，下次打開可以接著玩。難度有輕鬆、標準、硬派，影響門檻、路人數量和警察。</p></div>
  <div class="card"><strong>選槍</strong><p>四把槍都免費，每關出發前都能換。消音管降低音量，瞄準鏡讓子彈更集中，兩個都能裝，但都會讓收槍和拿槍變慢。迷彩外套和球鞋也免費，各有缺點，看關卡決定要不要穿。</p></div>
  <div class="card"><strong>收槍與拿槍</strong><p>電腦按空白鍵切換。手機按住右下角瞄準搖桿就開始拿槍，拖動準星瞄準，開槍按旁邊的紅鍵；要收槍時把準星拖到畫面下方的「收槍」區，停到收完為止。短槍不到半秒就收好，衝鋒槍要 1.3 秒，長槍要 1.8 秒，沒收完之前還是看得到槍。收著槍你就是普通路人，站在誰旁邊都沒事。槍拿在手上、又沒有掩體擋著，被看到就會起疑。</p></div>
  <div class="card"><strong>躲在掩體後開槍</strong><p>拿槍靠近石頭、磚牆、樹叢、機車，會自動蹲到後面，遠處的路人看不到你的槍。但路人從旁邊經過（黃圈碰到你）還是會發現，要先收槍。</p></div>
@@ -249,8 +258,13 @@ const EV=[{k:'ghost',n:'神隱',t:'全程沒被報警',b:.2,f:r=>!r.cop},{k:'acc
 
 /* ---------- save ---------- */
 const zero=()=>({easy:{at:1,tot:0},norm:{at:1,tot:0},hard:{at:1,tot:0}});
-let sv={ctl:'auto',gun:'p1',hush:false,scope:false,camo:false,shoe:false,d:'norm',runs:zero(),best:{},tips:{},hit:{},mute:false};
+let sv={log:[],ctl:'auto',gun:'p1',hush:false,scope:false,camo:false,shoe:false,d:'norm',runs:zero(),best:{},tips:{},hit:{},mute:false};
 try{const o=JSON.parse(localStorage.getItem('birdbiz2')),a=JSON.parse(localStorage.getItem('birdbiz1'));if(a)sv={...sv,tips:a.tips||{},mute:!!a.mute};if(o)sv={...sv,...o}}catch(e){}
+/* one record per attempt at the campaign: from stage 1 until the player is caught, runs out of time, quits, or clears stage 9.
+   st holds the best score of each stage in that attempt; a failed retry never adds, only a higher score replaces. */
+const runRec=()=>{const c=cur();let R=sv.log.find(x=>x.id===c.rid);if(!R||R.end!=='go'){const n=new Date();R={id:Date.now(),d:sv.d,t:`${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,st:{},end:'go',at:c.at};sv.log.unshift(R);c.rid=R.id;
+ if(sv.log.length>80){const keep=sv.log.filter(x=>x.end==='go'),old=sv.log.filter(x=>x.end!=='go').sort((a,b)=>sum(b)-sum(a)),top=old.slice(0,30);sv.log=sv.log.filter(x=>keep.includes(x)||top.includes(x)||sv.log.indexOf(x)<50)}}return R};
+const sum=R=>Object.values(R.st).reduce((n,v)=>n+v,0);
 const save=()=>{try{localStorage.setItem('birdbiz2',JSON.stringify(sv))}catch(e){}},cur=()=>sv.runs[sv.d];
 /* silencer: two volume levels quieter; scope: tighter groups. Either one makes the gun slower to draw and stow. */
 const ioq=()=>1+(sv.hush?.5:0)+(sv.scope?.5:0);
@@ -274,22 +288,41 @@ function shot(id,lv,hush){if(sv.mute||!ac)return;const t=ac.currentTime,out=ac.c
  if(id==='rif'){nz(.08,1.4,'lowpass',1600,.8);osc('sine',150,48,.2,.9);osc('triangle',600,260,.06,.4);nz(.05,.5,'bandpass',2600,3,.42);osc('square',1800,1600,.02,.15,.45);osc('square',1500,1300,.02,.15,.58)}  /* bolt action: deep thump, then the bolt racks */
  if(hush)nz(.11,.5,'bandpass',700,.8)}
 
-/* ---------- music: original, synthesized live. One mood per scenery, a tense layer while the police are around ---------- */
-const MZ={park:{bpm:96,root:62,scale:[0,2,4,7,9],bass:[0,0,5,7],lead:'triangle',pad:'sine'},jungle:{bpm:84,root:57,scale:[0,3,5,7,10],bass:[0,0,3,5],lead:'sine',pad:'triangle'},city:{bpm:112,root:60,scale:[0,2,4,7,9],bass:[0,7,5,4],lead:'square',pad:'sawtooth'}};
+/* ---------- music: original, synthesized live, one driving track per stage; drums double up while the police are around ---------- */
+const MAJ=[0,2,4,5,7,9,11],MNR=[0,2,3,5,7,8,10];
+/* key (midi root), bpm, scale, chord roots as scale degrees, lead wave, feel: 1 straight rock, 2 four-on-the-floor, 3 half-time */
+const TRK=[{k:62,bpm:128,sc:MAJ,ch:[0,4,5,3],ld:'square',f:1},{k:57,bpm:136,sc:MNR,ch:[0,5,2,6],ld:'sawtooth',f:1},{k:65,bpm:132,sc:MAJ,ch:[3,4,2,5],ld:'square',f:2},
+ {k:64,bpm:142,sc:MNR,ch:[0,3,6,2],ld:'square',f:1},{k:62,bpm:124,sc:MNR,ch:[0,6,5,6],ld:'sawtooth',f:3},{k:67,bpm:146,sc:MAJ,ch:[0,5,3,4],ld:'square',f:2},
+ {k:59,bpm:150,sc:MNR,ch:[0,5,6,0],ld:'sawtooth',f:1},{k:60,bpm:156,sc:MNR,ch:[0,0,5,6],ld:'sawtooth',f:2},{k:64,bpm:162,sc:MNR,ch:[5,6,0,0],ld:'sawtooth',f:1}];
 const mus={on:false,step:0,next:0,timer:0,bus:null,tense:0};
 const hz=m=>440*2**((m-69)/12);
-function note(f,at,d,ty,v,dst){const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(v,at+.015);g.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(g).connect(dst);o.start(at);o.stop(at+d+.05)}
-function beat(at,v,f,dst){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise(.08);b.type='highpass';b.frequency.value=f;g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.0001,at+.07);s.connect(b).connect(g).connect(dst);s.start(at)}
-function music(on){if(!ac)return;clearInterval(mus.timer);if(mus.bus){const b=mus.bus;b.gain.setTargetAtTime(.0001,ac.currentTime,.25);setTimeout(()=>b.disconnect(),1200);mus.bus=null}
- if(!on||sv.nomus)return;const M=MZ[LV[lv]?.th||'park'],q=seed((LV[lv]?.s||7)*31);mus.bus=ac.createGain();mus.bus.gain.value=.0001;mus.bus.gain.setTargetAtTime(.16,ac.currentTime,.6);mus.bus.connect(ac.destination);mus.step=0;mus.next=ac.currentTime+.1;
- /* a 16-bar melody built once per stage from its own seed, so each stage keeps its tune */
- const mel=[];let d=2;for(let i=0;i<64;i++){d=clamp(d+[-1,0,0,1,1,-1,2,-2][q()*8|0],0,7);mel.push(q()<.3?null:d)}
- mus.timer=setInterval(()=>{if(!mus.bus)return;const sp=60/M.bpm/2*(mus.tense?.8:1);while(mus.next<ac.currentTime+.25){const i=mus.step,at=mus.next,bar=(i>>3)%4,b=mus.bus;
-  if(i%8===0)note(hz(M.root-24+M.bass[bar]),at,sp*7,'triangle',.5,b);if(i%8===4)note(hz(M.root-12+M.bass[bar]),at,sp*3,'triangle',.25,b);
-  if(i%16===0)for(const k of [0,2,4])note(hz(M.root+M.scale[(k+M.bass[bar]%5)%5]),at,sp*15,M.pad,.05,b);
-  const m=mel[i%64];if(m!==null&&i%2===0){const o=m>4?12:0;note(hz(M.root+12+M.scale[m%5]+o),at,sp*1.6,M.lead,M.lead==='square'?.06:.12,b)}
-  if(i%4===2)beat(at,.18,6000,b);if(mus.tense){if(i%2===0)beat(at,.25,2500,b);if(i%4===0)note(hz(M.root-24),at,sp*.9,'sawtooth',.18,b)}
-  mus.step++;mus.next+=sp}},60)}
+let crunch;
+function note(f,at,d,ty,v,dst,det){const g=ac.createGain();g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(v,at+.01);g.gain.setValueAtTime(v*.7,at+d*.5);g.gain.exponentialRampToValueAtTime(.0001,at+d);g.connect(dst);for(const x of det?[-det,det]:[0]){const o=ac.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=x;o.connect(g);o.start(at);o.stop(at+d+.05)}}
+function kick(at,v,b){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,at);o.frequency.exponentialRampToValueAtTime(42,at+.12);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.0001,at+.22);o.connect(g).connect(b);o.start(at);o.stop(at+.25)}
+function hit(at,v,ty,f,d,b){const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise(.3);q.type=ty;q.frequency.value=f;g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.0001,at+d);s.connect(q).connect(g).connect(b);s.start(at);s.stop(at+d+.02)}
+function music(on){if(!ac)return;clearInterval(mus.timer);if(mus.bus){const b=mus.bus;b.gain.setTargetAtTime(.0001,ac.currentTime,.2);setTimeout(()=>b.disconnect(),1200);mus.bus=null}
+ if(!on||sv.nomus)return;const T=TRK[(+lv||1)-1]||TRK[0],q=seed((+lv||1)*977),comp=ac.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;
+ mus.bus=ac.createGain();mus.bus.gain.value=.0001;mus.bus.gain.setTargetAtTime(.2,ac.currentTime,.4);mus.bus.connect(comp).connect(ac.destination);
+ /* a little overdrive on guitar-like parts */
+ const sh=ac.createWaveShaper(),cv=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;cv[i]=Math.tanh(x*3)}sh.curve=cv;const tone2=ac.createBiquadFilter();tone2.type='lowpass';tone2.frequency.value=2600;sh.connect(tone2).connect(mus.bus);crunch=sh;
+ const deg=(d,o=0)=>{const n=T.sc.length,i=((d%n)+n)%n;return T.k+T.sc[i]+12*(Math.floor(d/n)+o)};
+ /* 8-bar hook: rhythm and contour drawn once per stage from its own seed, so each stage keeps its tune */
+ const rhy=[[1,0,1,0,1,1,0,1],[1,1,0,1,1,0,1,0],[1,0,0,1,0,0,1,0],[1,1,1,0,1,1,1,0]],hook=[];let m=4;
+ for(let bar=0;bar<8;bar++){const R=rhy[q()*4|0];for(let i=0;i<8;i++){if(R[i]){m=clamp(m+[-2,-1,-1,0,1,1,2,3][q()*8|0],0,9);hook.push(m)}else hook.push(null)}}
+ mus.step=0;mus.next=ac.currentTime+.1;
+ mus.timer=setInterval(()=>{if(!mus.bus)return;const sp=60/T.bpm/2;while(mus.next<ac.currentTime+.25){const i=mus.step,at=mus.next,b=mus.bus,bar=(i>>3)%8,c=T.ch[bar%4],tn=mus.tense,f=T.f;
+  /* drums */
+  if(f===2?i%2===0:f===3?i%8===0:i%8===0||i%8===5)kick(at,.9,b);
+  if(f===3?i%8===4:i%4===2)hit(at,.55,'bandpass',1800,.16,b);
+  hit(at,i%2?.12:.2,'highpass',7000,.05,b);if(tn&&i%2)hit(at,.18,'highpass',5000,.04,b);if(tn&&i%8===7)hit(at,.4,'bandpass',1200,.1,b);
+  if(i%64===0)hit(at,.45,'highpass',3500,1.1,b);
+  /* driving bass on eighths, power chord on each bar, the hook on top */
+  note(hz(deg(c,-2)),at,sp*.9,'sawtooth',.32,b);
+  if(i%8===0){for(const x of [0,7,12])note(hz(deg(c,-1)+x),at,sp*7.6,'sawtooth',.06,crunch,7)}
+  if(i%8===4&&f!==3)for(const x of [0,7,12])note(hz(deg(c,-1)+x),at,sp*3.6,'sawtooth',.045,crunch,7);
+  const h=hook[i%64];if(h!==null&&(bar<4||!tn||i%2===0))note(hz(deg(h+c%2,0)+(bar>=4?12:0)),at,sp*1.7,T.ld,T.ld==='square'?.07:.06,b,bar>=4?8:4);
+  if(tn&&i%2===0)note(hz(deg(c+[0,2,4,7][(i>>1)%4],1)),at,sp*.8,'square',.04,b);
+  mus.step++;mus.next+=sp}},50)}
 const wake=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch(e){}};
 
 /* ---------- drawing helpers ---------- */
@@ -593,14 +626,16 @@ function bust(p){if(run.done)return;run.done=1;finish(false,p)}
 const LAST=STG.length,TOPS=[[.5,'鳥界傳奇'],[.36,'外來種剋星'],[.24,'巷口高手'],[-9,'熟手']];
 function finish(ok){music(false);
  const r=run,L=LV[lv],c=cur(),k=+lv,won=ok&&r.inv>=MIN&&r.s>0?EV.filter(e=>e.f(r)):[],fresh=won.filter(e=>!sv.tips[e.k]);for(const e of won)sv.tips[e.k]=1;
- const bare=GEAR.filter(g=>!sv[g]).length,get=r.get=ok?Math.max(0,Math.round(r.s*(1+won.reduce((n,e)=>n+e.b,0)+bare*.05))):0,pass=ok&&get>=r.goal,all=pass&&k===LAST,tot=c.tot+(pass?get:0),b=sv.best[sv.d]||(sv.best[sv.d]={at:0,tot:0,clear:0});
- b.at=Math.max(b.at,pass?k:k-1);b.tot=Math.max(b.tot,tot);if(all)b.clear++;
- if(pass&&!all){c.at=k+1;c.tot=tot}else if(!ok||all){c.at=1;c.tot=0}save();
+ const bare=GEAR.filter(g=>!sv[g]).length,get=r.get=ok?Math.max(0,Math.round(r.s*(1+won.reduce((n,e)=>n+e.b,0)+bare*.05))):0,pass=ok&&get>=r.goal,all=pass&&k===LAST,R=runRec(),prev=R.st[k]||0;
+ if(ok&&get>prev)R.st[k]=get;R.at=Math.max(R.at,pass?Math.min(k+1,LAST):k);const tot=sum(R);
+ if(all)R.end='clear';else if(!ok){R.end=r.why==='time'?'time':'caught';R.at=k}
+ const b=sv.best[sv.d]||(sv.best[sv.d]={at:0,tot:0,clear:0});b.at=Math.max(b.at,pass?k:k-1);b.tot=Math.max(b.tot,tot);if(all)b.clear++;
+ if(pass&&!all){c.at=k+1;c.tot=tot}else if(!ok||all){c.at=1;c.tot=0;c.rid=0}else c.tot=tot;save();
  const cap=TOP[sv.d].reduce((n,x)=>n+x,0);
  $('et').textContent=all?'全部破關！':pass?'過關！':ok?'分數不夠':'Game over';$('end').classList.toggle('bad',!pass);
- $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}，稱號「${TOPS.find(q=>tot/cap>=q[0])[1]}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。安全離開可以重打這一關。`:(r.why==='time'?'時間到還沒離開，巡邏車把出口堵住了。':'警察認出你的衣服。')+(k>1?`倒在第 ${k} 關，累計 ${tot} 分歸零，從第一關重新開始。`:'從第一關重新開始。');
+ $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}，稱號「${TOPS.find(q=>tot/cap>=q[0])[1]}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。重打這一關只算最高的一次`+(prev?`，目前最高 ${Math.max(prev,get)} 分。`:'。'):(r.why==='time'?'時間到還沒離開，巡邏車把出口堵住了。':'警察認出你的衣服。')+`倒在第 ${k} 關，這一輪總分 ${tot} 分已記入記分板，從第一關重新開始。`;
  $('again').textContent=all?'再挑戰一次':pass?`下一關：${STG[k].n}`:ok?'重打這一關':'從第一關開始';
- const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${bare*5}%`]]:[]),['結算',get],['門檻',r.goal],[`測試最高分 ${topOf(k)}`,Math.round(get/topOf(k)*100)+'%']];
+ const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${bare*5}%`]]:[]),['結算',get],['門檻',r.goal],...(prev&&ok?[['本關之前最高',prev]]:[]),['這一輪總分',tot],[`測試最高分 ${topOf(k)}`,Math.round(get/topOf(k)*100)+'%']];
  $('el').innerHTML=rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('got').innerHTML=Object.entries(r.log||{}).map(([k,n])=>`<span class="${S[k].k}"><img src="photos/${k}.jpg" alt="">${S[k].n} ×${n}</span>`).join('');
  if(pass){tone(523,.15,'triangle',.12);setTimeout(()=>tone(784,.25,'triangle',.12),140)}else tone(300,.8,'sawtooth',.12,60);
@@ -740,9 +775,17 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;phone(dt);
  if(mode==='play'||mode==='home'||mode==='end')render();requestAnimationFrame(loop)}
 
 /* ---------- menus ---------- */
-function show(m){if(m!=='play')music(false);mode=m;$('tc').hidden=!(m==='play'&&mob());for(const i of ['home','prep','guide','how','end'])$(i).hidden=i!==m;const p=m==='play';$('hud').hidden=!p;$('pad').hidden=!p||mob();$('stage').classList.toggle('play',p);$('bp').textContent='暫停';
+function show(m){if(m!=='play')music(false);mode=m;$('tc').hidden=!(m==='play'&&mob());for(const i of ['home','prep','guide','how','end','board'])$(i).hidden=i!==m;const p=m==='play';$('hud').hidden=!p;$('pad').hidden=!p||mob();$('stage').classList.toggle('play',p);$('bp').textContent='暫停';
  if(m==='home'){lv='2';birds=[];ppl=[];for(let i=0;i<6;i++)addBird(0,0,true);shots=[];fx=[];msg=[];brk=[];run=null;home()}
- if(m==='prep')prep();if(m==='guide')guide();if(!p){aim.down=false;key.l=key.r=key.u=key.d=0}size();$(m)?.querySelector('button:not(:disabled)')?.focus({preventScroll:true});if($(m))$(m).scrollTop=0}
+ if(m==='prep')prep();if(m==='board')board();if(m==='guide')guide();if(!p){aim.down=false;key.l=key.r=key.u=key.d=0}size();$(m)?.querySelector('button:not(:disabled)')?.focus({preventScroll:true});if($(m))$(m).scrollTop=0}
+const EN={go:['進行中','com'],clear:['全破','inv'],caught:['被抓','pro'],time:['超時','pro'],quit:['放棄','com']};
+let bdD;
+function board(){bdD=bdD||sv.d;$('bd').innerHTML=Object.entries(DF).map(([k,d])=>`<button type="button" id="b-${k}" data-bd="${k}" aria-pressed="${bdD===k}">${d.n}</button>`).join('');
+ const L=sv.log.filter(x=>x.d===bdD),head=`<tr><th>時間</th><th>結果</th><th>到達</th>${STG.map((x,i)=>`<th>${i+1} ${x.n}</th>`).join('')}<th>總分</th></tr>`,cid=cur&&sv.runs[bdD].rid;
+ const row=x=>`<tr class="${x.id===cid&&x.end==='go'?'now':''}"><td>${x.t}</td><td><span class="tag ${EN[x.end][1]}">${EN[x.end][0]}</span></td><td>第 ${x.at} 關</td>${STG.map((_,i)=>x.st[i+1]!==undefined?`<td>${x.st[i+1]}</td>`:'<td class="x">－</td>').join('')}<td class="t">${sum(x)}</td></tr>`;
+ const empty=`<tr><td colspan="13">還沒有紀錄，打完一關就會出現。</td></tr>`;
+ $('bt').innerHTML=head+(L.length?L.slice().sort((a,b)=>sum(b)-sum(a)).slice(0,10).map(row).join(''):empty);
+ $('bl2').innerHTML=head+(L.length?L.slice(0,20).map(row).join(''):empty)}
 let thumbT;
 /* paint the nine small views one at a time so the menu shows at once */
 function thumbs(){clearTimeout(thumbT);const L=[...$('maps').querySelectorAll('canvas')];const next=()=>{const v=L.shift();if(!v||mode!=='home')return;v.getContext('2d').drawImage(bgOf(v.dataset.k),300,150,1320,825,0,0,160,100);thumbT=setTimeout(next,16)};thumbT=setTimeout(next,60)}
@@ -750,13 +793,13 @@ function ctlSet(){coarse=sv.ctl==='touch'||sv.ctl==='auto'&&isTouch;document.bod
 function home(){ctlSet();const c=cur(),b=sv.best[sv.d];$('mute').textContent='音效：'+(sv.mute?'關':'開');$('mus').textContent='音樂：'+(sv.nomus?'關':'開');
  $('coin').textContent=b?(b.clear?`${df().n}已破關 ${b.clear} 次，最高 ${b.tot} 分`:`${df().n}最遠過了第 ${b.at} 關，最高 ${b.tot} 分`):'';
  $('diff').innerHTML=Object.entries(DF).map(([k,d])=>`<button type="button" id="d-${k}" data-d="${k}" aria-pressed="${sv.d===k}">${d.n}</button>`).join('');
- $('go').textContent=c.at>1?`繼續第 ${c.at} 關`:'從第一關開始';$('reset').hidden=c.at<2;
+ $('go').textContent=c.at>1?`繼續第 ${c.at} 關（目前 ${c.tot} 分）`:'從第一關開始';$('reset').hidden=c.at<2;
  $('maps').innerHTML=STG.map((l,i)=>`<div class="${i+1<c.at?'done':i+1===c.at?'now':'lock'}"><canvas width="160" height="100" data-k="${i+1}"></canvas><span>${i+1} ${l.n}</span></div>`).join('');thumbs()}
 const pips=(n,m)=>`<span class="pip">${Array.from({length:m},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}</span>`;
 /* choose a gun before every stage */
 function prep(){const k=String(cur().at),L=LV[k];lv=k;$('pt').textContent=`第 ${k} 關　${L.n}`;$('pd').textContent=L.d+'。';
  const crowd=walkers(k).length,names=t=>Object.keys(L.b).filter(i=>S[i].k===t).sort((a,b)=>L.b[b]-L.b[a]).map(i=>S[i].n).join('、');
- $('pl').innerHTML=[['難度',df().n],['過關門檻',goalOf(k)+' 分'],['測試最高分',topOf(k)+' 分'],['路人',crowd+' 位'],['槍聲傳遞',L.amb>1.05?'遠':L.amb<.8?'近':'普通'],['外來種',names('inv')],['保育類',names('pro')],['累計',cur().tot+' 分']].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
+ $('pl').innerHTML=[['難度',df().n],['過關門檻',goalOf(k)+' 分'],['測試最高分',topOf(k)+' 分'],['路人',crowd+' 位'],['槍聲傳遞',L.amb>1.05?'遠':L.amb<.8?'近':'普通'],['外來種',names('inv')],['保育類',names('pro')],['這一輪總分',cur().tot+' 分'],...(()=>{const R=sv.log.find(x=>x.id===cur().rid&&x.end==='go');return R&&R.st[k]!==undefined?[['本關目前最高',R.st[k]+' 分']]:[]})()].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('pc').getContext('2d').drawImage(bgOf(k),0,180,1920,800,0,0,960,400);
  $('guns').innerHTML=Object.entries(GUN).map(([i,g])=>`<div class="card" data-on="${sv.gun===i?1:0}"><canvas width="520" height="184"></canvas><strong>${g.n}</strong><p>${g.d}</p><span>音量 ${vol(i).lv} 級</span>${pips(vol(i).lv,5)}<span>集彈</span>${pips(Math.min(5,{p1:1,smg:2,p2:3,rif:5}[i]+(sv.scope?1:0)),5)}<span>收槍 ${(g.io[1]*ioq()).toFixed(1)} 秒，拿槍 ${(g.io[0]*ioq()).toFixed(1)} 秒</span><button type="button" id="g-${i}" data-gun="${i}" aria-pressed="${sv.gun===i}">${sv.gun===i?'帶這把':'選這把'}</button></div>`).join('');
  $('guns').querySelectorAll('canvas').forEach((v,n)=>{const c=v.getContext('2d'),i=Object.keys(GUN)[n],z=i==='rif'||i==='smg'?2.2:2.5;c.translate(i==='rif'?205:i==='smg'?220:200,i[0]==='p'?106:112);c.scale(z,z);drawGun(c,i)});
@@ -779,16 +822,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.big)big(d.big);else if(d.x)$('big').close();else if(d.flt){flt=d.flt;guide();$('f-'+flt).focus()}else if(d.go)show(d.go);
  else if(d.gun){sv.gun=d.gun;save();prep();$('g-'+d.gun).focus({preventScroll:true});tone(600,.08,'triangle',.1)}
  else if(d.eq){sv[d.eq]=!sv[d.eq];save();prep();$('e-'+d.eq).focus({preventScroll:true});tone(520,.07,'triangle',.1)}
+ else if(d.bd){bdD=d.bd;board();$('b-'+d.bd).focus()}
  else if(d.d){sv.d=d.d;save();home();$('d-'+d.d).focus()}});
 $('begin').onclick=()=>{if(mob())full();start(String(cur().at))};
-let sure=0;$('reset').onclick=()=>{if(!sure){sure=1;$('reset').textContent='確定？進度會歸零';setTimeout(()=>{sure=0;$('reset').textContent='重新開始'},3000);return}sure=0;sv.runs[sv.d]={at:1,tot:0};save();$('reset').textContent='重新開始';home()};
+let sure=0;$('reset').onclick=()=>{if(!sure){sure=1;$('reset').textContent='確定？進度會歸零';setTimeout(()=>{sure=0;$('reset').textContent='重新開始'},3000);return}sure=0;const R=sv.log.find(x=>x.id===cur().rid);if(R&&R.end==='go'){R.end='quit'}sv.runs[sv.d]={at:1,tot:0};save();$('reset').textContent='重新開始';home()};
 $('again').onclick=()=>show('prep');
 $('ctl').onclick=()=>{sv.ctl=coarse?'mouse':'touch';save();ctlSet()};
 const full=()=>{try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{})}catch(e){}};
 $('fs').onclick=full;
 $('mus').onclick=()=>{sv.nomus=!sv.nomus;save();$('mus').textContent='音樂：'+(sv.nomus?'關':'開')};
 $('mute').onclick=()=>{sv.mute=!sv.mute;save();$('mute').textContent='音效：'+(sv.mute?'關':'開')};
-const pause=v=>{if(mode!=='play')return;paused=v??!paused;if(mus.bus&&ac)mus.bus.gain.setTargetAtTime(paused?.0001:.16,ac.currentTime,.1);$('bp').textContent=paused?'繼續':'暫停'};
+const pause=v=>{if(mode!=='play')return;paused=v??!paused;if(mus.bus&&ac)mus.bus.gain.setTargetAtTime(paused?.0001:.2,ac.currentTime,.1);$('bp').textContent=paused?'繼續':'暫停'};
 $('bp').onclick=()=>{pause();$('bp').blur()};
 /* ---------- input ---------- */
 const drag={id:null,x:0,y:0};
