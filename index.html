@@ -550,7 +550,7 @@ for(const k in LV){const L=LV[k],C=L,q=seed(C.s*7919),rg=(a,b)=>a+q()*(b-a),busy
 function walkers(k){const L=LV[k],q=seed(L.s*104729),rg=(a,b)=>a+q()*(b-a),o=[];for(let i=0;i<9;i++)q();for(let t=3;t<TLIM-4;t+=rg(...L.pg)*df().pg)o.push({t,k:L.ppl[q()*L.ppl.length|0],d:q()<.5?1:-1,near:q()<.42});return o}
 
 /* ---------- state ---------- */
-let mode='home',lv='2',run=null,birds=[],ppl=[],shots=[],fx=[],msg=[],brk=[],time=0,last=0,cam=0,vw=W,scale=1,ox=0,paused=false,shake=0,spawnB=0;
+let mode='home',lv='2',run=null,birds=[],ppl=[],shots=[],fx=[],msg=[],brk=[],time=0,last=0,cam=0,camOff=0,edge=0,vw=W,scale=1,ox=0,paused=false,shake=0,spawnB=0;
 const me={x:640,z:0,st:1,dk:0,bl:0,want:true,cool:0,ammo:12,rl:0,walk:0,kick:0,exit:0};
 const aim={x:640,y:260,down:false},key={};
 const say=(t,x,y,f='#fff',z=26)=>msg.push({t,x,y,f,z,a:1.5});
@@ -566,7 +566,7 @@ function start(id){setTimeout(()=>music(true),0);
  wake();lv=id;birds=[];ppl=[];shots=[];fx=[];msg=[];brk=[];spawnB=0;time=0;paused=false;
  run={s:0,inv:0,com:0,pro:0,win:0,cop:0,str:0,heat:0,next:5,last:640,call:null,walk:walkers(id),goal:goalOf(id),bi:0,wi:0,fired:0,got:0,since:0};
  Object.assign(me,{x:W/2,z:0,st:1,dk:0,bl:0,cool:0,rl:0,exit:0,ammo:gun().mag});key.l=key.r=key.u=key.d=0;me.want=true;
- show('play');cam=clamp(me.x-vw/2,-EXT,W+EXT-vw);aim.x=vw/2;aim.y=260;aim.down=false;
+ show('play');camOff=0;cam=clamp(me.x-vw/2,-EXT,W+EXT-vw);aim.x=vw/2;aim.y=260;aim.down=false;
  const Q=LV[id].sc;while(run.bi<Q.length&&Q[run.bi].t<=0)enter(Q[run.bi++],true);say(`第 ${id} 關　${LV[id].n}　目標 ${run.goal} 分`,me.x,330,'#ffdc3a',32)}
 
 function addBird(id,near,set){
@@ -834,6 +834,10 @@ function render(){
   {const r=8+spread()*(me.st>.15?1:1)+me.kick*5;if(me.st>.15)cx.globalAlpha*=.35;for(const [s,w] of [['#0d2a31',6],['#fff',2.6]]){cx.strokeStyle=s;cx.lineWidth=w;cx.beginPath();cx.arc(ax,ay,r,0,TAU);cx.stroke();for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]])ln(cx,s,w,ax+x*(r-4),ay+y*(r-4),ax+x*(r+8),ay+y*(r+8))}el(cx,ax,ay,3,3,'#e2322b');cx.globalAlpha=1}
   if(mob()){const zx=cam+vw/2,z=inZone(),pr=me.want?me.st:0;cx.save();cx.globalAlpha=z?.95:.6;rr(cx,zx-ZW/2,ZY,ZW,640-ZY,12,z?'#0d2a31dd':'#0d2a3188');cx.strokeStyle=z?'#ffdc3a':'#ffffffaa';cx.lineWidth=3;cx.setLineDash([10,7]);cx.beginPath();cx.roundRect(zx-ZW/2,ZY,ZW,640-ZY,12);cx.stroke();cx.setLineDash([]);if(z&&pr<.97)rr(cx,zx-ZW/2+8,630,(ZW-16)*pr,5,3,'#ffdc3a');cx.restore();tx(cx,me.st>.97?'槍已收好':z?'收槍中…':'拖到這裡收槍',zx,ZY+34,26,z?'#ffdc3a':'#fff')}
   if(me.rl>0)bar(cx,ax,ay+52,1-me.rl/g.rl,'#8fe3ff');
+  /* edge cue while scrolling, and an arrow to the player when he is off screen */
+  if(edge&&(edge<0?cam>-EXT+2:cam<W+EXT-vw-2)){const x=edge<0?cam:cam+vw,d=edge<0?1:-1,gr=cx.createLinearGradient(x,0,x+d*90,0);gr.addColorStop(0,'#ffffff40');gr.addColorStop(1,'#ffffff00');cx.fillStyle=gr;cx.fillRect(Math.min(x,x+d*90),0,90,H);
+   for(const yy of [300,360,420]){cx.fillStyle='#ffffffb0';cx.beginPath();cx.moveTo(x+d*14,yy);cx.lineTo(x+d*34,yy-16);cx.lineTo(x+d*34,yy+16);cx.fill()}}
+  if(me.x<cam+10||me.x>cam+vw-10){const L=me.x<cam+10,x=L?cam+40:cam+vw-40,y=feet()-90;cx.fillStyle='#e2322b';cx.beginPath();cx.moveTo(L?x-26:x+26,y);cx.lineTo(L?x+4:x-4,y-20);cx.lineTo(L?x+4:x-4,y+20);cx.fill();tx(cx,'你',L?x+26:x-26,y,26,'#fff');tx(cx,Math.round(Math.abs(me.x-(L?cam:cam+vw))/10)+' m',L?x+10:x-10,y+34,16,'#fff')}
   if(paused){cx.fillStyle='#0a4450bb';cx.fillRect(cam-20,0,vw+40,H);tx(cx,'暫停中',cam+vw/2,340,54,'#fff')}}
  cx.restore()}
 function size(){const s=$('stage').getBoundingClientRect(),as=s.width/Math.max(1,s.height);vw=clamp(H*as,400,W+2*EXT);const d=Math.min(2,devicePixelRatio||1);
@@ -847,7 +851,10 @@ function phone(dt){if(!mob()||mode!=='play'||paused)return;
  if(AJ.id!==null){const m=AJ.m,ox=AJ.ox,oy=AJ.oy,d=Math.hypot(ox,oy);if(d>m*.82){const k=(d/m-.82)/.18*620*dt/d;aim.x=clamp(aim.x+ox*k,0,vw);aim.y=clamp(aim.y+oy*k,0,640)}}
  const z=inZone();if(z){if(!me.want){me.want=true;aim.down=false;tone(360,.07,'triangle',.07)}}else{keepAim.x=aim.x;keepAim.y=aim.y;if(me.want&&AJ.id!==null){me.want=false;tone(520,.07,'triangle',.07)}}}
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;phone(dt);
- if(mode==='play'&&!paused){upd(dt);upFx(dt);const want=clamp(me.x-vw/2+(aim.x/vw-.5)*vw*.5,-EXT,W+EXT-vw);cam+=(want-cam)*Math.min(1,dt*4)}
+ if(mode==='play'&&!paused){upd(dt);upFx(dt);
+  /* free look: push the crosshair into the outer tenth of the screen and the view scrolls that way, out to both ends of the map; walking brings it back to you */
+  const band=vw*.1;edge=aim.x<band?-(1-aim.x/band):aim.x>vw-band?(aim.x-(vw-band))/band:0;camOff+=edge*1100*dt;if(key.l||key.r)camOff*=Math.max(0,1-dt*2.5);
+  const base=me.x-vw/2,want=clamp(base+camOff,-EXT,W+EXT-vw);camOff=want-base;cam+=(want-cam)*Math.min(1,dt*7)}
  else if(mode==='home'){time+=dt;if(!calm)upBirds(dt,false);else if(!birds.length)for(let i=0;i<6;i++){addBird();const b=birds.at(-1);if(b){b.x=b.tx;b.y=b.ty;b.st='sit'}}cam=clamp((W-vw)/2,0,W-vw)}
  if(mode==='play'||mode==='home'||mode==='end')render();requestAnimationFrame(loop)}
 
