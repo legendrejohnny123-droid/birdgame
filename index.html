@@ -151,7 +151,7 @@ button:disabled{opacity:.5;cursor:default}
 <section id="how" class="sheet panel" hidden><header><h2>玩法</h2><button type="button" data-go="home">回主畫面</button></header>
  <div class="grid">
  <div class="card"><strong>闖關</strong><p>共 9 關，每關 90 秒。在時間內離開，而且結算分數超過門檻，才能到下一關。分數不夠可以重打這關，只算最高的一次，不會累加；被警察抓到或超時，就從第一關重來。進度會自動存檔，下次打開可以接著玩。難度有輕鬆、標準、硬派，影響門檻、路人數量和警察。</p></div>
- <div class="card"><strong>選槍</strong><p>四把槍都免費，每關出發前都能換。消音管降低音量，瞄準鏡讓子彈更集中，兩個都能裝，但都會讓收槍和拿槍變慢。迷彩外套和球鞋也免費，各有缺點，看關卡決定要不要穿。</p></div>
+ <div class="card"><strong>選槍</strong><p>四把槍都免費，每關出發前都能換。消音管降低音量，瞄準鏡讓子彈更集中，兩個都能裝，但都會讓收槍和拿槍變慢。4 把槍 × 4 種配件組合，共 16 種，每一種都有一關最適合它。</p></div>
  <div class="card"><strong>收槍與拿槍</strong><p>電腦按空白鍵切換。手機按住右下角瞄準搖桿就開始拿槍，拖動準星瞄準，開槍按旁邊的紅鍵；要收槍時把準星拖到畫面下方的「收槍」區，停到收完為止。短槍不到半秒就收好，衝鋒槍要 1.3 秒，長槍要 1.8 秒，沒收完之前還是看得到槍。收著槍你就是普通路人，站在誰旁邊都沒事。槍拿在手上、又沒有掩體擋著，被看到就會起疑。</p></div>
  <div class="card"><strong>躲在掩體後開槍</strong><p>拿槍靠近石頭、磚牆、樹叢、機車，會自動蹲到後面，遠處的路人看不到你的槍。但路人從旁邊經過（黃圈碰到你）還是會發現，要先收槍。</p></div>
  <div class="card"><strong>槍聲與距離</strong><p>音量分 1 到 5 級。地上橘圈是聽得到的範圍：在圈內會起疑並轉頭，在紅圈內會直接報警。賞鳥人和狗耳朵好，低頭族和外送員遲鈍。都市吵，聲音傳得近；叢林安靜，傳得遠。</p></div>
@@ -162,7 +162,7 @@ button:disabled{opacity:.5;cursor:default}
  <div class="card"><strong>警察來了</strong><p>警察認得你的衣服，收槍也沒用，被他看到就會被抓。靠近掩體會自動蹲下，躲在後面他看不到。他會先查你最後出現的地方，再一個一個掩體翻，紅色標記就是下一個。藍色扇形是他的視線，會前後左右轉動，也會被掩體擋住。快被查到時，從扇形外面繞到別的掩體。</p></div>
  <div class="card"><strong>離開</strong><p>時間到之前走到左右兩側的綠色「離開」柱子停一下，就能離場結算。左上角分數變綠色，代表不靠加成也已經超過門檻。</p></div>
  <div class="card"><strong>計分與連擊</strong><p>外來種 +40 到 +120。連續打中外來種，每隻倍率多 0.1，最高 2 倍。12 秒沒打中下一隻，或打到本土鳥、保育類、路人，連擊就歸零。</p></div>
- <div class="card"><strong>最高分與隱藏加成</strong><p>每一關的鳥和路人都照固定時間出現，背熟就能進步。「極限分數」是理論上限：每隻外來種都打到、連擊不斷、5 個隱藏加成全拿、裝備全部不帶。另外有 5 個隱藏加成，達成一次才會公開條件。裝備每少帶一件，結算多 5%。槍、配件和站位沒有標準答案，換一關就可能不一樣。</p></div>
+ <div class="card"><strong>最高分與隱藏加成</strong><p>每一關的鳥和路人都照固定時間出現，背熟就能進步。「極限分數」是理論上限：每隻外來種都打到、連擊不斷、5 個隱藏加成全拿、裝備全部不帶。另外有 5 個隱藏加成，達成一次才會公開條件。配件每少帶一件，結算多 10%。槍、配件和站位沒有標準答案，換一關就可能不一樣。</p></div>
  <div class="card"><strong>窗戶和路人</strong><p>沒打中鳥的 BB 彈會敲到後面的窗戶，玻璃不會破，也不扣分，但住戶會探頭看幾秒。躲在掩體後或把槍收好就沒事，槍露在外面被看到才會報警。打到路人扣 50 分，他會馬上報警。</p></div>
  </div></section>
 <section id="award" class="sheet" hidden><div><canvas id="ac" width="1280" height="720" aria-label="頒獎典禮"></canvas><h2 id="awt"></h2><p id="awd"></p><p id="awn"></p>
@@ -230,16 +230,22 @@ const KIND={jungle:['fern','rock','log','stone','fern','log','fern','rock'],park
 /* [x, depth]: 0 front row, about .42 before the path, about .96 behind it */
 const SPOT=[[[170,0],[640,0],[1110,0],[400,.42],[880,.44],[240,.96],[545,.94],[1060,.96]],[[290,0],[740,0],[1120,0],[510,.38],[950,.46],[150,.46],[745,.95],[1090,.97]],[[170,0],[560,0],[960,0],[345,.45],[765,.42],[1130,.5],[250,.96],[900,.95]]];
 const STG=[
-{n:'大案森林公園',rng:340,blk:110,obs:'樹枝',th:'park',pn:0,d:'清晨很安靜，樹枝多，遠的鳥打不到',amb:1.3,s:5,goal:450,gap:[2.4,3.4],stay:[6,10],inv:.55,fl:.35,fn:[1,3],pg:[4.5,6.5],ppl:['granny','jogger'],b:{javan:6,common:5,shama:3,sparrow:4,bulbul:4,dove:3,crested:1}},
-{n:'像山步道',th:'jungle',pn:0,d:'藍鵲出現，別跟灰喜鵲搞混',amb:.9,s:12,goal:850,gap:[2.2,3.2],stay:[11,18],inv:.5,fl:.2,fn:[1,1],pg:[8,13],ppl:['hiker','hiker','birder'],b:{shama:5,azure:4,javan:2,eye:3,bulbul:2,barbet:3,magpie:3,eagle:1}},
-{n:'觀渡濕地',th:'park',pn:2,d:'埃及聖䴉很值錢，旁邊站著黑面琵鷺',amb:1.1,s:23,goal:1150,gap:[2.4,3.5],stay:[10,17],inv:.5,fl:.45,fn:[1,2],pg:[8,12],ppl:['birder','jogger','dog'],b:{ibis:6,javan:3,common:2,sparrow:3,dove:2,bulbul:2,spoon:5,shrike:1,crested:1}},
-{n:'勇和巷弄',echo:14,spot:[[170,0],[640,0],[1110,0],[380,.45],[905,.45],[320,.96],[640,.95],[960,.96]],rng:250,blk:160,obs:'曬衣架',lo:300,th:'city',pn:0,d:'巷子回音大，曬衣架擋路，只有幾乎無聲的槍不會惹人注意',amb:1.1,s:37,goal:500,gap:[3.6,4.8],stay:[5.5,8.5],inv:.6,fl:.75,fn:[1,3],pg:[4,6.5],ppl:['granny','phone','dog'],b:{javan:5,common:6,star:4,sparrow:4,dove:2,bulbul:2,crested:2,shrike:1}},
-{n:'溪投竹林',th:'jungle',pn:1,d:'安靜得可怕，槍聲傳得很遠',amb:1.35,s:41,goal:750,gap:[2.1,3],stay:[9,15],inv:.48,fl:.15,fn:[1,1],pg:[8,12],ppl:['hiker','ranger','birder'],b:{shama:6,azure:4,javan:1,eye:3,barbet:3,magpie:3,oriole:4,eagle:2}},
-{n:'台忠公園',rng:350,blk:130,obs:'樹枝',th:'park',pn:1,d:'遊客不斷、樹枝擋，鳥一群一群來',amb:1.25,s:53,goal:1300,gap:[2.2,3.2],stay:[6,10],inv:.5,fl:.4,fn:[1,3],pg:[3.6,5.6],ppl:['granny','jogger','dog','birder','phone'],b:{javan:5,common:4,star:2,shama:2,ibis:4,azure:2,sparrow:3,bulbul:2,dove:2,crested:4,gos:2,spoon:2}},
-{n:'拾分瀑布',th:'jungle',pn:2,d:'水聲蓋過槍聲，但巡山員很多',amb:.6,s:67,goal:1350,gap:[2,2.9],stay:[7,12],inv:.48,fl:.3,fn:[1,2],pg:[5,8],ppl:['ranger','hiker','ranger'],b:{azure:6,shama:4,javan:2,eye:2,bulbul:2,magpie:5,oriole:2,eagle:2}},
-{n:'漆期工地',th:'city',pn:2,d:'機具聲很大，鳥停一下就走',amb:.55,s:73,goal:650,gap:[3.2,4.3],stay:[3.6,5.6],inv:.62,fl:.85,fn:[2,4],pg:[5,8],ppl:['rider','phone','jogger'],b:{star:6,javan:5,common:5,sparrow:4,crested:3,shrike:2,dove:1}},
-{n:'西悶町',echo:11,spot:[[200,0],[1080,0],[210,.96],[670,.96],[670,.45],[1070,.45],[1075,.96],[430,0]],rng:240,blk:150,obs:'招牌',lo:300,th:'city',pn:1,d:'人最多、招牌擋，騎樓回音也大',amb:.95,s:89,goal:600,gap:[3,4],stay:[4,6.5],inv:.58,fl:.8,fn:[2,3],pg:[3,4.8],ppl:['phone','phone','granny','rider','dog','jogger'],b:{javan:7,common:4,star:4,sparrow:3,crested:6,shrike:2,gos:1}}];
-const LV={};STG.forEach((L,i)=>{L.i=i;L.per=TH[L.th].per.filter(p=>p[0]>L.pn*W+45&&p[0]<L.pn*W+W-45&&(!L.lo||p[1]>=L.lo||p[2])).map(p=>[p[0]-L.pn*W,...p.slice(1)]);const K=KIND[L.th==='city'&&L.pn===2?'site':L.th];L.cov=(L.spot||SPOT[i%3]).slice(0,i<6?8:7).map(([x,z],j)=>[x,K[j],z]);LV[i+1]=L});
+{hi:369,n:'大案森林公園',rng:426,blk:86,obs:'樹枝',th:'park',pn:0,d:'鳥都停在高枝上，更遠的地方被樹枝擋住，路人很少',amb:1.01,s:5,goal:450,gap:[2.4,3.4],stay:[6,10],inv:.55,fl:0.27,fn:[1,1],pg:[13.68,17.7],ppl:['granny','jogger'],b:{javan:6,common:5,shama:3,sparrow:4,bulbul:4,dove:3,crested:1}},
+{hi:245,n:'像山步道',th:'jungle',pn:0,d:'山上空曠，鳥停得又高又遠，登山客很少',amb:0.53,s:12,goal:1600,gap:[2.2,3.2],stay:[10.86,16.9],inv:.5,fl:0.15,fn:[1,1],pg:[13.98,18.0],ppl:['hiker','hiker','birder'],b:{shama:5,azure:4,javan:2,eye:3,bulbul:2,barbet:3,magpie:3,eagle:1}},
+{hi:262,echo:12,eq:2,nsc:'濕地水氣重，鏡片起霧',n:'觀渡濕地',th:'park',pn:2,d:'濕地很安靜，鳥停在高高的樹上，賞鳥人來來去去',amb:1.18,s:23,goal:250,gap:[2.4,3.5],stay:[9.38,15.4],inv:.5,fl:0.13,fn:[1,1],pg:[4.78,6.8],ppl:['birder','jogger','dog'],b:{ibis:6,javan:3,common:2,sparrow:3,dove:2,bulbul:2,spoon:5,shrike:1,crested:1}},
+{eq:1,nsc:'曬衣服一直滴水，鏡片糊掉',n:'勇和巷弄',echo:10,spot:[[170,0],[640,0],[1110,0],[380,.45],[905,.45],[320,.96],[640,.95],[960,.96]],rng:213,blk:117,obs:'曬衣架',lo:300,th:'city',pn:0,d:'巷子回音大，曬衣架擋路，只有幾乎無聲的槍不會惹人注意',amb:1.01,s:37,goal:200,gap:[3.6,4.8],stay:[5.5,8.5],inv:.6,fl:0.11,fn:[1,1],pg:[3.7,5.7],ppl:['granny','phone','dog'],b:{javan:5,common:6,star:4,sparrow:4,dove:2,bulbul:2,crested:2,shrike:1}},
+{hi:241,echo:14,eq:2,n:'溪投竹林',th:'jungle',pn:1,d:'竹林安靜到有回音，鳥停在竹梢最高處，幾乎沒人',amb:1.13,s:41,goal:1050,gap:[2.1,3],stay:[10.33,16.3],inv:.48,fl:0.29,fn:[1,1],pg:[18.51,22.5],ppl:['hiker','ranger','birder'],b:{shama:6,azure:4,javan:1,eye:3,barbet:3,magpie:3,oriole:4,eagle:2}},
+{echo:9,nsc:'噴水池水霧，鏡片起霧',n:'台忠公園',rng:344,blk:136,obs:'樹枝',th:'park',pn:1,d:'遊客不斷、樹枝擋，噴水池邊很安靜',amb:1.33,s:53,goal:380,gap:[2.2,3.2],stay:[6,10],inv:.5,fl:0.1,fn:[1,1],pg:[2.87,4.9],ppl:['granny','jogger','dog','birder','phone'],b:{javan:5,common:4,star:2,shama:2,ibis:4,azure:2,sparrow:3,bulbul:2,dove:2,crested:4,gos:2,spoon:2}},
+{hi:260,nsc:'瀑布水氣，鏡片全濕',n:'拾分瀑布',th:'jungle',pn:2,d:'水聲蓋過槍聲，鳥停在高處，巡山員很多',amb:0.68,s:67,goal:1150,gap:[2,2.9],stay:[8.9,14.9],inv:.48,fl:0.22,fn:[1,1],pg:[5.19,7.2],ppl:['ranger','hiker','ranger'],b:{azure:6,shama:4,javan:2,eye:2,bulbul:2,magpie:5,oriole:2,eagle:2}},
+{hi:234,n:'漆期工地',th:'city',pn:2,d:'機具聲震耳欲聾，鳥群停在高高的鷹架上，一下就走',amb:0.27,s:73,goal:1450,gap:[3.2,4.3],stay:[3.37,5.0],inv:.62,fl:0.87,fn:[2,3],pg:[13.76,17.8],ppl:['rider','phone','jogger'],b:{star:6,javan:5,common:5,sparrow:4,crested:3,shrike:2,dove:1}},
+{eq:2,n:'西悶町',echo:11,spot:[[200,0],[1080,0],[210,.96],[670,.96],[670,.45],[1070,.45],[1075,.96],[430,0]],rng:388,blk:85,obs:'招牌',th:'city',pn:1,d:'打烊後人少，招牌擋住遠處，騎樓有回音',amb:1.0,s:89,goal:600,gap:[3,4],stay:[4,6.5],inv:.58,fl:0.29,fn:[1,1],pg:[14.54,18.5],ppl:['phone','phone','granny','rider','dog','jogger'],b:{javan:7,common:4,star:4,sparrow:3,crested:6,shrike:2,gos:1}},{echo:14,n:'洋明山',wx:'fog',rng:253,blk:101,obs:'濃霧',th:'jungle',pn:0,d:'起霧了，遠的看不清楚，山上安靜到有回音',amb:1.18,s:101,goal:600,gap:[2.4,3.4],stay:[9,14],inv:.5,fl:0.2,fn:[1,1],pg:[10.06,14.1],ppl:['hiker','birder'],lo:300,b:{shama:5,azure:3,javan:3,eye:3,bulbul:2,barbet:3,magpie:3}},
+{echo:11,eq:2,nsc:'黃昏逆光，鏡片眩光',n:'礙河',wx:'dusk',th:'park',pn:2,d:'黃昏，鳥群一波一波回巢，河邊很安靜',amb:1.1,s:113,goal:1900,gap:[2.6,3.6],stay:[4.93,7.9],inv:.58,fl:0.92,fn:[2,3],pg:[6.33,8.3],ppl:['jogger','dog','birder'],b:{ibis:3,javan:6,common:4,star:3,sparrow:3,dove:2,bulbul:2,spoon:3,crested:2}},
+{echo:9,nsc:'夜市燈光太亮，鏡片眩光',n:'酒份老街',wx:'night',rng:219,blk:136,obs:'燈籠',lo:300,th:'city',pn:1,d:'夜市人擠人，燈籠擋住遠處',amb:0.48,s:127,goal:280,gap:[3,4],stay:[4,7],inv:.6,fl:0.13,fn:[1,1],pg:[2.45,3.7],ppl:['phone','granny','rider','jogger','dog'],spot:[[200,0],[1080,0],[210,.96],[670,.96],[670,.45],[1070,.45],[1075,.96],[430,0]],b:{javan:7,common:4,star:4,sparrow:3,crested:5,shrike:2}},
+{hi:261,echo:14,eq:2,n:'滑山文創',wx:'rain',th:'city',pn:0,d:'下雨天遊客少，鳥群躲在高處，很安靜',amb:1.4,s:131,goal:1450,gap:[3.4,4.6],stay:[3.04,5.0],inv:.6,fl:0.72,fn:[3,4],pg:[15.64,19.6],ppl:['phone','birder'],b:{javan:6,common:4,star:4,sparrow:3,dove:2,crested:6,shrike:3}},
+{nsc:'海風鹽霧，鏡片霧掉',n:'懇丁大街',wx:'dusk',rng:361,blk:110,obs:'招牌',th:'city',pn:0,d:'觀光客很多，音樂超大聲，招牌擋住遠處',amb:0.27,s:137,goal:380,gap:[3,4],stay:[6,10],inv:.58,fl:0.12,fn:[1,1],pg:[3.04,4.6],ppl:['phone','jogger','rider','granny'],b:{javan:6,common:5,star:4,sparrow:3,dove:2,bulbul:2,crested:4}},
+{lo:300,echo:14,eq:2,n:'日越潭',wx:'fog',rng:262,blk:99,obs:'湖面霧氣',th:'park',pn:1,d:'清晨湖邊浪大，霧氣擋住遠處，散步的人偶爾經過',amb:0.68,s:149,goal:580,gap:[2.4,3.4],stay:[8,13],inv:.5,fl:0.07,fn:[1,1],pg:[7.96,10.5],ppl:['jogger','birder'],b:{javan:5,common:3,shama:3,ibis:3,azure:2,sparrow:3,bulbul:2,dove:2,crested:3,spoon:1}},
+{nsc:'峽谷水霧大，鏡片起霧',n:'泰魯閣',th:'jungle',pn:2,d:'峽谷風聲大，鳥群成群飛過，遊客不少',amb:0.49,s:157,goal:3450,gap:[2.2,3.1],stay:[3.61,6.6],inv:.52,fl:0.9,fn:[2,4],pg:[5.38,7.4],ppl:['hiker','ranger'],b:{azure:5,shama:4,javan:3,eye:2,bulbul:2,magpie:4,oriole:2,eagle:1}}];
+const LV={};STG.forEach((L,i)=>{L.i=i;L.per=TH[L.th].per.filter(p=>p[0]>L.pn*W+45&&p[0]<L.pn*W+W-45&&(!L.lo||p[1]>=L.lo||p[2])&&(!L.hi||p[1]<=L.hi&&!p[2])).map(p=>[p[0]-L.pn*W,...p.slice(1)]);const K=KIND[L.th==='city'&&L.pn===2?'site':L.th];L.cov=(L.spot||SPOT[i%3]).slice(0,i<6?8:7).map(([x,z],j)=>[x,K[j],z]);LV[i+1]=L});
 /* difficulty: goal share, time between walkers, police speed, width of his sight, how fast people get suspicious */
 const DF={easy:{n:'輕鬆',g:.6,pg:1.4,v:.85,half:.42,q:.75},norm:{n:'標準',g:1,pg:1,v:1,half:.5,q:1},hard:{n:'硬派',g:1.45,pg:.74,v:1.2,half:.6,q:1.3}},df=()=>DF[sv.d];
 /* best single run found by testing all 64 gun and gear combinations at every cover with a perfect-aim player */
@@ -247,10 +253,10 @@ const TOP={easy:[2657,5710,7689,4406,4806,8525,7104,5222,5688],norm:[2731,6202,7
 const goalOf=k=>Math.round(LV[k].goal*df().g/10)*10;
 /* kr: how far a BB still kills (px). Past it a hit may only sting the bird; the bigger the bird, the shorter the reach */
 const GUN={
-p1:{kr:330,n:'彈簧手槍',mag:12,rt:.85,io:[.3,.4],sp:108,v:820,lv:1,rl:1.5,d:'拉一下打一發。幾乎無聲，但子彈亂飄、力道弱，遠一點打中鳥也可能沒事，要靠近打。'},
+p1:{kr:330,n:'彈簧手槍',mag:12,rt:.85,io:[.3,.4],sp:92,v:820,lv:2,rl:1.5,d:'拉一下打一發。聲音小，裝消音管就幾乎無聲，但子彈亂飄、力道弱，遠一點打中鳥也可能沒事，要靠近打。'},
 p2:{hs:1,kr:430,n:'瓦斯手槍',mag:18,rt:.46,io:[.35,.5],sp:87,v:1050,lv:3,rl:1.4,d:'可以連扣，集彈普通，音量中等。力道比彈簧槍好，中距離還打得死。'},
-smg:{kr:520,n:'電動衝鋒槍',mag:60,rt:.085,io:[.7,1],sp:34,v:1150,lv:4,rl:1.7,au:1,d:'按住掃射，靠數量補準度。子彈多，流彈也多。'},
-rif:{kr:1000,n:'手拉狙擊槍',mag:10,rt:1.1,io:[1.2,1.8],sp:28,v:1950,lv:4,rl:2.2,d:'長槍。集彈最好、彈速最快、力道最強，整張地圖都打得死，但很吵，收槍也慢。'}};
+smg:{kr:520,n:'電動衝鋒槍',mag:60,rt:.085,io:[.7,1],sp:50,v:1150,lv:4,rl:1.7,au:1,d:'按住掃射，靠數量補準度。子彈多，流彈也多。'},
+rif:{kr:1000,n:'手拉狙擊槍',mag:10,rt:1.1,io:[1.2,1.8],sp:40,v:1950,lv:4,rl:2.2,d:'長槍。集彈最好、彈速最快、力道最強，整張地圖都打得死，但很吵，收槍也慢。'}};
 const VN=['','幾乎無聲','小聲','普通','大聲','很吵'],VR=[0,75,150,260,400,580];
 const PPL={
 hiker:{n:'登山客',v:55,r:330,q:.8,top:'#e2572b',leg:'#3a4a52',hat:'#f2c230',bag:'#2f6fb0'},
@@ -269,6 +275,7 @@ const EV=[{k:'ghost',n:'神隱',t:'全程沒被報警',b:.2,f:r=>!r.cop},{k:'acc
 const zero=()=>({easy:{at:1,tot:0},norm:{at:1,tot:0},hard:{at:1,tot:0}});
 let sv={log:[],ctl:'auto',gun:'p1',hush:false,scope:false,camo:false,shoe:false,d:'norm',runs:zero(),best:{},tips:{},hit:{},mute:false};
 try{const o=JSON.parse(localStorage.getItem('birdbiz2')),a=JSON.parse(localStorage.getItem('birdbiz1'));if(a)sv={...sv,tips:a.tips||{},mute:!!a.mute};if(o)sv={...sv,...o}}catch(e){}
+sv.camo=sv.shoe=false;
 /* one record per attempt at the campaign: from stage 1 until the player is caught, runs out of time, quits, or clears stage 9.
    st holds the best score of each stage in that attempt; a failed retry never adds, only a higher score replaces. */
 const runRec=()=>{const c=cur();let R=sv.log.find(x=>x.id===c.rid);if(!R||R.end!=='go'){const n=new Date();R={id:Date.now(),d:sv.d,t:`${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,st:{},end:'go',at:c.at};sv.log.unshift(R);c.rid=R.id;
@@ -277,9 +284,9 @@ const sum=R=>Object.values(R.st).reduce((n,v)=>n+v,0);
 const save=()=>{try{localStorage.setItem('birdbiz2',JSON.stringify(sv))}catch(e){}},cur=()=>sv.runs[sv.d];
 /* silencer: two volume levels quieter; scope: tighter groups. Either one makes the gun slower to draw and stow. */
 const ioq=()=>1+(sv.hush?.5:0)+(sv.scope?.5:0);
-const GEAR=['hush','scope','camo','shoe'];
+const GEAR=['hush','scope'],TLB=.1; /* travel light: +10% per attachment left home */
 const pace=()=>sv.shoe?1.35:1;
-const gun=()=>{const g=GUN[sv.gun],q=ioq();return{...g,io:g.io.map(n=>n*q),sp:g.sp*(sv.scope?.64:1),...vol(sv.gun)}};
+const gun=()=>{const g=GUN[sv.gun],q=ioq();return{...g,io:g.io.map(n=>n*q),sp:g.sp*(sv.scope&&!LV[lv]?.nsc?.6:1),...vol(sv.gun)}};
 const vol=k=>{const l=Math.max(1,GUN[k].lv-(sv.hush?GUN[k].hs??2:0));return{lv:l,rg:VR[l]*(LV[lv]?.amb||1)}};
 
 /* ---------- sound ---------- */
@@ -302,7 +309,9 @@ const MAJ=[0,2,4,5,7,9,11],MNR=[0,2,3,5,7,8,10];
 /* key (midi root), bpm, scale, chord roots as scale degrees, lead wave, feel: 1 straight rock, 2 four-on-the-floor, 3 half-time */
 const TRK=[{k:62,bpm:128,sc:MAJ,ch:[0,4,5,3],ld:'square',f:1},{k:57,bpm:136,sc:MNR,ch:[0,5,2,6],ld:'sawtooth',f:1},{k:65,bpm:132,sc:MAJ,ch:[3,4,2,5],ld:'square',f:2},
  {k:64,bpm:142,sc:MNR,ch:[0,3,6,2],ld:'square',f:1},{k:62,bpm:124,sc:MNR,ch:[0,6,5,6],ld:'sawtooth',f:3},{k:67,bpm:146,sc:MAJ,ch:[0,5,3,4],ld:'square',f:2},
- {k:59,bpm:150,sc:MNR,ch:[0,5,6,0],ld:'sawtooth',f:1},{k:60,bpm:156,sc:MNR,ch:[0,0,5,6],ld:'sawtooth',f:2},{k:64,bpm:162,sc:MNR,ch:[5,6,0,0],ld:'sawtooth',f:1}];
+ {k:59,bpm:150,sc:MNR,ch:[0,5,6,0],ld:'sawtooth',f:1},{k:60,bpm:156,sc:MNR,ch:[0,0,5,6],ld:'sawtooth',f:2},{k:64,bpm:162,sc:MNR,ch:[5,6,0,0],ld:'sawtooth',f:1},
+ {k:61,bpm:134,sc:MNR,ch:[0,3,4,0],ld:'square',f:3},{k:66,bpm:140,sc:MAJ,ch:[0,3,4,4],ld:'square',f:2},{k:58,bpm:158,sc:MNR,ch:[0,6,5,4],ld:'sawtooth',f:2},
+ {k:63,bpm:144,sc:MAJ,ch:[5,3,0,4],ld:'square',f:1},{k:68,bpm:150,sc:MAJ,ch:[0,4,5,4],ld:'square',f:2},{k:60,bpm:130,sc:MAJ,ch:[3,0,4,5],ld:'sawtooth',f:3},{k:56,bpm:166,sc:MNR,ch:[0,5,3,6],ld:'sawtooth',f:1}];
 const mus={on:false,step:0,next:0,timer:0,bus:null,tense:0};
 const hz=m=>440*2**((m-69)/12);
 let crunch;
@@ -544,7 +553,7 @@ for(const k in LV){const L=LV[k],C=L,q=seed(C.s*7919),rg=(a,b)=>a+q()*(b-a),busy
  const v=L.sc.filter(e=>S[e.id].k==='inv').map(e=>S[e.id].p).sort((a,b)=>a-b);L.kinds=[...new Set(L.sc.map(e=>e.id).filter(i=>S[i].k==='inv'))];
  /* limit: every invasive bird in one unbroken streak (cheapest first so the big ones get x2), all 5 hidden bonuses, all 4 gear left home.
     Native birds are worth taking only at the very end, and only if their points beat losing 零誤傷; take whichever is higher. */
- const A=v.reduce((n,p,i)=>n+Math.round(p*Math.min(2,1+i*.1)),0),Cm=L.sc.filter(e=>S[e.id].k==='com').reduce((n,e)=>n+S[e.id].p,0),eb=EV.reduce((n,e)=>n+e.b,0),gb=.2;
+ const A=v.reduce((n,p,i)=>n+Math.round(p*Math.min(2,1+i*.1)),0),Cm=L.sc.filter(e=>S[e.id].k==='com').reduce((n,e)=>n+S[e.id].p,0),eb=EV.reduce((n,e)=>n+e.b,0),gb=GEAR.length*TLB;
  L.lim=Math.max(Math.round(A*(1+eb+gb)),Math.round((A+Cm)*(1+eb-.15+gb)))}
 
 /* walkers: same seconds every time for a given difficulty */
@@ -560,7 +569,8 @@ const nearCover=()=>LV[lv].cov.find(k=>Math.abs(k[2]-me.z)<.1&&Math.abs(k[0]-me.
 const gap=p=>Math.hypot(p.x-me.x,(feet()-(p.z===undefined?606:716-150*p.z))*2);
 const TL=TLIM,cops=()=>run&&(run.call||ppl.some(p=>p.t.cop)),out=()=>me.st<.97,exposed=()=>out()&&!nearCover();
 const stow=v=>{if(mode!=='play'||paused)return;me.want=v??!me.want;aim.down=false;tone(me.want?360:520,.07,'triangle',.07)};
-const near=()=>(1-.64*me.z)*(.78+Math.min(1,Math.abs(aim.x+cam-me.x)/900)*.6);
+/* spread grows with the real distance to the crosshair; a scope keeps it from growing as much */
+const near=()=>{const d=Math.hypot(aim.x+cam-me.x,aim.y-(feet()-116*psc()));return (1-.64*me.z)*(.55+Math.min(1.4,d/700)*.75*(sv.scope&&!LV[lv]?.nsc?.4:1))};
 const spread=()=>gun().sp*((key.l||key.r||key.u||key.d)?1.7:1)*(.72+me.bl*.7)*near();
 
 function start(id){setTimeout(()=>music(true),0);
@@ -589,7 +599,7 @@ function fire(){
  me.bl=Math.min(1,me.bl+(g.au?.045:.45));
  shots.push({x0,y0,x,y,t:0,T:d/g.v});
  shot(sv.gun,g.lv,sv.hush);
- run.heat=Math.min(100,run.heat+g.lv*(g.au?.18:.7));{const E=LV[lv].echo;if(E&&g.lv>1){run.heat=Math.min(100,run.heat+E*(g.lv-1)*(g.au?.6:1));if(!run.echo){run.echo=1;say('巷子回音很大！',me.x,feet()-230,'#ffdc3a',26)}}}fx.push({ring:1,x:me.x,y:feet()-6,rg:g.rg,a:.7,vx:0,vy:0,r:0});
+ run.heat=Math.min(100,run.heat+g.lv*(g.au?.18:.7));{const E=LV[lv].echo,Q=LV[lv].eq||1;if(E&&g.lv>Q){run.heat=Math.min(100,run.heat+E*(g.lv-Q)*(g.au?.6:1));if(!run.echo){run.echo=1;say('巷子回音很大！',me.x,feet()-230,'#ffdc3a',26)}}}fx.push({ring:1,x:me.x,y:feet()-6,rg:g.rg,a:.7,vx:0,vy:0,r:0});
  /* who hears it: inside half the range they know it was a gun, farther out they get suspicious and look */
  for(const p of ppl){if(p.st==='call'||p.st==='gone'||p.t.v===150)continue;const rg=g.rg*(p.t.h||1),q=1-gap(p)/rg;if(q<=0)continue;
   p.look=2.4;p.al=2.4;p.dir=me.x>p.x?1:-1;p.sus+=(q>.5?1:(.22+q)*(g.au?.3:1))*(sv.camo&&nearCover()?.65:1);if(p.t.cop&&!p.out)copSend(p,me.x,me.z)}
@@ -626,7 +636,12 @@ function land(s){
 
 const QT=['鳥鳥那麼可愛，怎麼可以打鳥鳥！','外來種也是一條命！','我要發限時動態公審你！','你有沒有同理心！','我已經在社團發文了！','你小時候一定沒養過小雞！'];
 function rat(p){p.st='call';p.tm=3.2;p.sx=me.x;p.look=0;p.dir=me.x>p.x?1:-1;run.holy=(run.holy||0)+1;const g=p.t===PPL.ranger;say(g?'這裡禁止獵捕！':pick(QT),p.x,380,g?'#fff':'#ffb3e0',26);tone(880,.12,'square',.05);if(!g)setTimeout(()=>tone(1320,.5,'sine',.07),120)}
-function callCops(x){if(run.call||ppl.some(p=>p.t.cop))return;run.cop++;run.last=x;run.lz=me.z;run.call={t:9,x};say('聖母報警了！換掩體躲好，或直接離開',cam+vw/2,330,'#ff6a5e',32)}
+/* what the player shouts back when someone reports him: shuffled, no repeats until all ten are used */
+const TRASH=['美國人都能打獵，台灣就只會檢舉，難怪落後！','釣魚的你不抓，魚就不是命喔？','你吃雞排的時候怎麼不哭？','我打的是外來種，我是在幫生態加班好嗎！',
+ '你家貓一天抓三隻鳥，你怎麼不去報警抓牠？','蚊子你都拍死了，還敢說我？雙標欸！','八哥搶本土鳥的窩，你怎麼不去檢舉牠？','政府自己也在移除聖䴉，我只是不用領薪水！',
+ '鴿子在你家冷氣上大便的時候，你怎麼不愛護牠？','有種去菜市場跟殺雞的講啊，雞也是鳥！'];let trash=[];
+function callCops(x){if(run.call||ppl.some(p=>p.t.cop))return;run.cop++;run.last=x;run.lz=me.z;run.call={t:9,x};say('聖母報警了！換掩體躲好，或直接離開',cam+vw/2,330,'#ff6a5e',32);
+ if(!trash.length)trash=TRASH.slice().sort(()=>Math.random()-.5);const t=trash.pop();setTimeout(()=>{if(mode==='play')say(t,me.x,feet()-240,'#ffffff',24)},900)}
 const seen=(x,d,r)=>{const k=(me.x-x)*d;return exposed()&&k>-24&&k<r};
 function addPerson(){const L=LV[lv],d=Math.random()<.5?1:-1;ppl.push({t:PPL[pick(L.ppl)],x:d>0?-EXT-70:W+EXT+70,dir:d,go:d,w:R(6),st:'walk',sus:0,look:0,al:0,tm:R(3,7)})}
 /* the officer walks the whole depth of the scene, checks where you were last seen, then goes from cover to cover */
@@ -651,7 +666,7 @@ const RK=[{p:0,n:'菜鳥打鳥人',a:'麻雀叼來一張皺巴巴的獎狀'},{p:
 const rankOf=t=>{let i=0;RK.forEach((x,j)=>{if(t/LIMSUM()>=x.p)i=j});return i};
 function finish(ok){music(false);
  const r=run,L=LV[lv],c=cur(),k=+lv,won=ok&&r.inv>=MIN&&r.s>0?EV.filter(e=>e.f(r)):[],fresh=won.filter(e=>!sv.tips[e.k]);for(const e of won)sv.tips[e.k]=1;
- const bare=GEAR.filter(g=>!sv[g]).length,get=r.get=ok?Math.max(0,Math.round(r.s*(1+won.reduce((n,e)=>n+e.b,0)+bare*.05))):0,pass=ok&&get>=r.goal,all=pass&&k===LAST,R=runRec(),prev=R.st[k]||0;
+ const bare=GEAR.filter(g=>!sv[g]).length,get=r.get=ok?Math.max(0,Math.round(r.s*(1+won.reduce((n,e)=>n+e.b,0)+bare*TLB))):0,pass=ok&&get>=r.goal,all=pass&&k===LAST,R=runRec(),prev=R.st[k]||0;
  if(ok&&get>prev)R.st[k]=get;R.at=Math.max(R.at,pass?Math.min(k+1,LAST):k);const tot=sum(R);
  if(all)R.end='clear';else if(!ok){R.end=r.why==='time'?'time':'caught';R.at=k}
  const b=sv.best[sv.d]||(sv.best[sv.d]={at:0,tot:0,clear:0});b.at=Math.max(b.at,pass?k:k-1);b.tot=Math.max(b.tot,tot);if(all)b.clear++;
@@ -831,9 +846,17 @@ function player(c){
  if(me.st>.97){const j=cm?'#5f7043':'#2d8fa0',k=(sv.gun==='smg'||sv.gun==='rif');ln(c,j,14,-25,-130,-32,-100,-29,-78);el(c,-29,-74,7,7,'#e8b489');ln(c,j,14,25,-130,34,-104,24,-112);el(c,23,-114,7,7,'#e8b489');rr(c,15,-134,15,22,3,'#e9c9a0');rr(c,13,-137,19,5,2,'#fff');ln(c,'#e2322b',3,24,-137,28,-150);for(let i=0;i<4;i++)el(c,18+i*3,-115-i%2*3,1.7,1.7,'#3a241a');if(k){c.save();c.rotate(.32);rr(c,-38,-166,17,126,7,'#232b30');rr(c,-35,-150,11,3,1,'#ffdc3a');c.restore()}}
  else{const a=Math.atan2(aim.y-(y-128*z),(ax-me.x)*L);c.translate(L*24,-126);c.scale(L,1);ln(c,cm?'#5f7043':'#2d8fa0',15,-12,6,10*Math.cos(a)-4,16*Math.sin(a)*.4);c.rotate(a);c.rotate(me.st*1.5);c.translate(22-me.kick*7,4);el(c,-2,6,8,8,'#e8b489');drawGun(c,sv.gun)}
  c.restore()}
+/* weather and time of day for the extra stages */
+function weather(c){const w=LV[lv]&&LV[lv].wx;if(!w)return;const x0=-EXT-20,ww=W+EXT*2+40;c.save();
+ if(w==='fog'){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f4f7f8b0');g.addColorStop(.6,'#eef3f466');g.addColorStop(1,'#eef3f422');c.fillStyle=g;c.fillRect(x0,0,ww,H);
+  c.globalAlpha=.25;for(let i=0;i<6;i++){const x=((time*12+i*420)%(ww+600))+x0-300;el(c,x,260+i*40,260,40,'#fff')}}
+ if(w==='dusk'){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#5a2a6a70');g.addColorStop(.5,'#ff7a3a40');g.addColorStop(1,'#ff9a4a20');c.fillStyle=g;c.fillRect(x0,0,ww,H)}
+ if(w==='night'){c.fillStyle='#0b1640a0';c.fillRect(x0,0,ww,H);c.globalCompositeOperation='lighter';for(let x=-200;x<W+300;x+=150){const g=c.createRadialGradient(x,330,4,x,330,70);g.addColorStop(0,'#ffcf6ab0');g.addColorStop(1,'#ffcf6a00');c.fillStyle=g;c.fillRect(x-70,260,140,140);el(c,x,330,13,16,'#ff5a3a')}c.globalCompositeOperation='source-over'}
+ if(w==='rain'){c.fillStyle='#30405a55';c.fillRect(x0,0,ww,H);c.strokeStyle='#dfe9f080';c.lineWidth=1.5;c.beginPath();for(let i=0;i<160;i++){const x=(i*97.3+time*-140)%ww+x0+(i*97.3+time*-140<0?ww:0),y=(i*53.7+time*900)%H;c.moveTo(x,y);c.lineTo(x-6,y+22)}c.stroke()}
+ c.restore()}
 function render(){
  const d=cv.width/vw;cx.setTransform(1,0,0,1,0,0);cx.save();cx.scale(d,d);
- const sx=calm?0:Math.sin(time*80)*shake*5;cx.translate(-cam+sx,0);world(cx);
+ const sx=calm?0:Math.sin(time*80)*shake*5;cx.translate(-cam+sx,0);world(cx);if(mode==='play'||mode==='pause')weather(cx);
  for(const m of msg){cx.globalAlpha=Math.min(1,m.a*2);cx.font=`900 ${m.z}px "Noto Sans TC"`;const z=Math.min(m.z,m.z*(vw-24)/cx.measureText(m.t).width),w=cx.measureText(m.t).width*z/m.z/2+10;tx(cx,m.t,clamp(m.x,cam+w,cam+vw-w),Math.max(120,m.y),z,m.f)}cx.globalAlpha=1;
  if(mode==='play'){
   for(const p of ppl){const l=p.x<cam-10,r=p.x>cam+vw+10;if((l||r)&&p.x>-EXT-60&&p.x<W+EXT+60){const x=l?cam+22:cam+vw-22,s=l?-1:1;po(cx,p.t.cop?'#ff5148':'#ffdc3a',x+s*14,560,x-s*8,546,x-s*8,574)}}
@@ -894,11 +917,11 @@ const pips=(n,m)=>`<span class="pip">${Array.from({length:m},(_,i)=>`<i class="$
 /* choose a gun before every stage */
 function prep(){const k=String(cur().at),L=LV[k];lv=k;$('pt').textContent=`第 ${k} 關　${L.n}`;$('pd').textContent=L.d+'。';
  const crowd=walkers(k).length,names=t=>Object.keys(L.b).filter(i=>S[i].k===t).sort((a,b)=>L.b[b]-L.b[a]).map(i=>S[i].n).join('、');
- $('pl').innerHTML=[['難度',df().n],['過關門檻',goalOf(k)+' 分'],['極限分數',limOf(k)+' 分'],['路人',crowd+' 位'],['槍聲傳遞',L.amb>1.05?'遠':L.amb<.8?'近':'普通'],...(L.rng?[['遮擋',`${L.obs}多，約 ${Math.round(L.rng/10)} 公尺外的子彈開始被擋`]]:[]),...(L.echo?[['回音','音量 2 級以上，每開一槍警戒就往上跳']]:[]),['外來種',names('inv')],['保育類',names('pro')],['這一輪總分',cur().tot+' 分'],...(()=>{const R=sv.log.find(x=>x.id===cur().rid&&x.end==='go');return R&&R.st[k]!==undefined?[['本關目前最高',R.st[k]+' 分']]:[]})()].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
+ $('pl').innerHTML=[['難度',df().n],['過關門檻',goalOf(k)+' 分'],['極限分數',limOf(k)+' 分'],['路人',crowd+' 位'],['槍聲傳遞',L.amb>1.05?'遠':L.amb<.8?'近':'普通'],...(L.rng?[['遮擋',`${L.obs}多，約 ${Math.round(L.rng/10)} 公尺外的子彈開始被擋`]]:[]),...(L.nsc?[['瞄準鏡',`沒用：${L.nsc}`]]:[]),...(L.echo?[['回音',`音量 ${(L.eq||1)+1} 級以上，每開一槍警戒就往上跳`]]:[]),['外來種',names('inv')],['保育類',names('pro')],['這一輪總分',cur().tot+' 分'],...(()=>{const R=sv.log.find(x=>x.id===cur().rid&&x.end==='go');return R&&R.st[k]!==undefined?[['本關目前最高',R.st[k]+' 分']]:[]})()].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('pc').getContext('2d').drawImage(bgOf(k),0,180,1920,800,0,0,960,400);
  $('guns').innerHTML=Object.entries(GUN).map(([i,g])=>`<div class="card" data-on="${sv.gun===i?1:0}"><canvas width="520" height="184"></canvas><strong>${g.n}</strong><p>${g.d}</p><span>音量 ${vol(i).lv} 級</span>${pips(vol(i).lv,5)}<span>集彈</span>${pips(Math.min(5,{p1:1,smg:2,p2:3,rif:5}[i]+(sv.scope?1:0)),5)}<span>殺傷距離</span>${pips({p1:1,p2:2,smg:3,rif:5}[i],5)}<span>收槍 ${(g.io[1]*ioq()).toFixed(1)} 秒，拿槍 ${(g.io[0]*ioq()).toFixed(1)} 秒</span><button type="button" id="g-${i}" data-gun="${i}" aria-pressed="${sv.gun===i}">${sv.gun===i?'帶這把':'選這把'}</button></div>`).join('');
  $('guns').querySelectorAll('canvas').forEach((v,n)=>{const c=v.getContext('2d'),i=Object.keys(GUN)[n],z=i==='rif'||i==='smg'?2.2:2.5;c.translate(i==='rif'?205:i==='smg'?220:200,i[0]==='p'?106:112);c.scale(z,z);drawGun(c,i)});
- $('ups').innerHTML=[['hush','消音管','音量降 2 級（瓦斯手槍的氣體聲蓋不掉，只降 1 級；彈簧手槍已經幾乎無聲，裝了沒用），路人要更近才聽得到。收槍和拿槍慢 50%。'],['scope','瞄準鏡','子彈散布縮小 36%，不用開鏡。收槍和拿槍慢 50%。'],['camo','迷彩外套','躲在掩體後，路人要貼得很近才會發現你，聽到槍聲也比較不會起疑。但走在路上很顯眼，沒拿槍也會被盯，拿槍起疑快 50%。'],['shoe','夜市球鞋','走路快 35%，換掩體和離場都來得及。但走路會吱吱叫，附近的鳥會飛走，路人會轉頭，警察會往你這邊看。']].map(([i,n,d])=>`<div class="card" data-on="${sv[i]?1:0}"><strong>${n}</strong><p>${d}</p><button type="button" id="e-${i}" data-eq="${i}" aria-pressed="${!!sv[i]}">${sv[i]?'已裝上，點一下拆下':'裝上'}</button></div>`).join('')}
+ $('ups').innerHTML=[['hush','消音管','音量降 2 級（瓦斯手槍的氣體聲蓋不掉，只降 1 級），路人要更近才聽得到。彈簧手槍裝上就幾乎無聲。收槍和拿槍慢 50%。'],['scope','瞄準鏡','子彈散布縮小，不用開鏡。越遠越有感：沒裝的話越遠越散，裝了遠處也很集中。收槍和拿槍慢 50%。']].map(([i,n,d])=>`<div class="card" data-on="${sv[i]?1:0}"><strong>${n}</strong><p>${d}</p><button type="button" id="e-${i}" data-eq="${i}" aria-pressed="${!!sv[i]}">${sv[i]?'已裝上，點一下拆下':'裝上'}</button></div>`).join('')}
 const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const credit=k=>{const i=INFO[k];return`<p class="cr">照片：<a href="https://www.inaturalist.org/observations/${i[4]}">${esc(i[2])}</a>，${i[3]?'<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>':'<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>'}，經裁切</p>`};
 const tag=b=>`<span class="tag ${b.k}">${KN[b.k]}${b.lv?` ${b.lv} 級`:''}　${b.p>0?'+':'−'}${Math.abs(b.p)}</span>`;
