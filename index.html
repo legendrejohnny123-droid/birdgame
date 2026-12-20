@@ -143,12 +143,12 @@ button:disabled{opacity:.5;cursor:default}
 </style>
 <dialog id="big"></dialog>
 <section id="board" class="sheet panel" hidden><header><h2>記分板</h2><button type="button" data-go="home">回主畫面</button></header>
- <p>每一輪從第一關開始，被抓、超時或放棄就結束。各關以那一輪裡的最高分計算，總分是九關加總。</p>
+ <p>每一輪從第一關開始，被抓、超時或放棄就結束。各關以那一輪裡的最高分計算，總分是各關加總。分數下面的「重玩 N」是那一關分數不夠又重打的次數。</p>
  <div class="row" id="bd"></div><h3>頒獎典禮</h3><div id="aw8"></div><h3>最高總分</h3><div class="scroll"><table id="bt"></table></div><h3>最近紀錄</h3><div class="scroll"><table id="bl2"></table></div></section>
 <style>
 #board table{border-collapse:collapse;width:100%;min-width:640px;background:#fff;color:var(--ink);border-radius:10px;overflow:hidden;font-size:14px}
 #board th,#board td{padding:7px 8px;text-align:right;border-bottom:1px solid #d6e5e7;white-space:nowrap}#board th{background:#d9eef0;font-weight:900}
-#board td:nth-child(-n+4),#board th:nth-child(-n+4){text-align:left}#board td.nm{font-weight:900}#board td.t{font-weight:900;font-size:16px}#board tr.now td{background:#fff6c8}
+#board td:nth-child(-n+5),#board th:nth-child(-n+5){text-align:left}#board td small{display:block;font-size:11px;color:#b5651d;font-weight:800}#board .df{font-size:13px;font-weight:900;padding:2px 8px;border-radius:999px;background:#d9eef0}#board .df-easy{background:#d4f0c8}#board .df-hard{background:#ffd0c8}#board td.nm{font-weight:900}#board td.t{font-weight:900;font-size:16px}#board tr.now td{background:#fff6c8}
 #board td.x{color:#a0b4b8}#board .tag{font-size:13px}#bd button[aria-pressed=true]{background:var(--sun)}
 </style>
 <section id="how" class="sheet panel" hidden><header><h2>玩法</h2><button type="button" data-go="home">回主畫面</button></header>
@@ -673,7 +673,7 @@ const RK=[{p:0,n:'菜鳥打鳥人',a:'麻雀叼來一張皺巴巴的獎狀'},{p:
 const rankOf=t=>{let i=0;RK.forEach((x,j)=>{if(t/LIMSUM()>=x.p)i=j});return i};
 function finish(ok){music(false);
  const r=run,L=LV[lv],c=cur(),k=+lv,won=ok&&r.inv>=MIN&&r.s>0?EV.filter(e=>e.f(r)):[],fresh=won.filter(e=>!sv.tips[e.k]);for(const e of won)sv.tips[e.k]=1;
- const bare=GEAR.filter(g=>!sv[g]).length,get=r.get=ok?Math.max(0,Math.round(r.s*(1+won.reduce((n,e)=>n+e.b,0)+bare*TLB))):0,pass=ok&&get>=r.goal,all=pass&&k===LAST,R=runRec(),prev=R.st[k]||0;
+ const bare=GEAR.filter(g=>!sv[g]).length,get=r.get=ok?Math.max(0,Math.round(r.s*(1+won.reduce((n,e)=>n+e.b,0)+bare*TLB))):0,pass=ok&&get>=r.goal,all=pass&&k===LAST,R=runRec(),prev=R.st[k]||0;R.tr=R.tr||{};R.tr[k]=(R.tr[k]||0)+1;
  if(ok&&get>prev)R.st[k]=get;R.at=Math.max(R.at,pass?Math.min(k+1,LAST):k);const tot=sum(R);
  if(all)R.end='clear';else if(!ok){R.end=r.why==='time'?'time':'caught';R.at=k}
  const b=sv.best[sv.d]||(sv.best[sv.d]={at:0,tot:0,clear:0});b.at=Math.max(b.at,pass?k:k-1);b.tot=Math.max(b.tot,tot);if(all)b.clear++;
@@ -682,7 +682,7 @@ function finish(ok){music(false);
  $('et').textContent=all?'全部破關！':pass?'過關！':ok?'分數不夠':'Game over';$('end').classList.toggle('bad',!pass);
  $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}（極限 ${LIMSUM()} 的 ${Math.round(tot/LIMSUM()*100)}%），第 ${rk+1} 級「${RK[rk].n}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。重打這一關只算最高的一次`+(prev?`，目前最高 ${Math.max(prev,get)} 分。`:'。'):(r.why==='time'?'時間到還沒離開，巡邏車把出口堵住了。':'警察認出你的衣服。')+`倒在第 ${k} 關，這一輪總分 ${tot} 分已記入記分板，從第一關重新開始。`;
  $('again').textContent=all?'再挑戰一次':pass?`下一關：${STG[k].n}`:ok?'重打這一關':'從第一關開始';
- const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${Math.round(bare*TLB*100)}%`]]:[]),['結算',get],['門檻',r.goal],...(prev&&ok?[['本關之前最高',prev]]:[]),[`「${runName(R)}」總分`,tot],[`極限分數 ${limOf(k)}`,Math.round(get/limOf(k)*100)+'%']];
+ const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${Math.round(bare*TLB*100)}%`]]:[]),['結算',get],['門檻',r.goal],...(prev&&ok?[['本關之前最高',prev]]:[]),['這關打了',R.tr[k]>1?`${R.tr[k]} 次（重玩 ${R.tr[k]-1} 次）`:'1 次'],['難度',df().n],[`「${runName(R)}」總分`,tot],[`極限分數 ${limOf(k)}`,Math.round(get/limOf(k)*100)+'%']];
  $('el').innerHTML=rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('got').innerHTML=Object.entries(r.log||{}).map(([k,n])=>`<span class="${S[k].k}"><img src="photos/${k}.jpg" alt="">${S[k].n} ×${n}</span>`).join('');
  if(pass){tone(523,.15,'triangle',.12);setTimeout(()=>tone(784,.25,'triangle',.12),140)}else tone(300,.8,'sawtooth',.12,60);
@@ -902,11 +902,12 @@ function show(m){if(m!=='play')music(false);mode=m;$('tc').hidden=!(m==='play'&&
  if(m==='prep')prep();if(m==='board')board();if(m==='guide')guide();if(!p){aim.down=false;key.l=key.r=key.u=key.d=0}size();$(m)?.querySelector('button:not(:disabled)')?.focus({preventScroll:true});if($(m))$(m).scrollTop=0}
 const EN={go:['進行中','com'],clear:['全破','inv'],caught:['被抓','pro'],time:['超時','pro'],quit:['放棄','com']};
 let bdD;
-function board(){bdD=bdD||sv.d;$('bd').innerHTML=Object.entries(DF).map(([k,d])=>`<button type="button" id="b-${k}" data-bd="${k}" aria-pressed="${bdD===k}">${d.n}</button>`).join('');
+function board(){bdD=bdD||'all';$('bd').innerHTML=[['all','全部'],...Object.entries(DF).map(([k,d])=>[k,d.n])].map(([k,n])=>`<button type="button" id="b-${k}" data-bd="${k}" aria-pressed="${bdD===k}">${n}</button>`).join('');
  const eg=sv.eggs||[];$('aw8').innerHTML=RK.map((x,i)=>`<button type="button" data-aw="${i}" ${eg.includes(i)?'':'disabled'}><b>獎項 ${i+1}</b>${eg.includes(i)?x.n:'？？？'}</button>`).join('');
- const L=sv.log.filter(x=>x.d===bdD),head=`<tr><th>名字</th><th>時間</th><th>結果</th><th>到達</th>${STG.map((x,i)=>`<th>${i+1} ${x.n}</th>`).join('')}<th>總分</th></tr>`,cid=cur&&sv.runs[bdD].rid;
- const row=x=>`<tr class="${x.id===cid&&x.end==='go'?'now':''}"><td class="nm">${esc(runName(x))}</td><td>${x.t}</td><td><span class="tag ${EN[x.end][1]}">${EN[x.end][0]}${x.end==='clear'&&x.rk!=null?'・'+RK[x.rk].n:''}</span></td><td>第 ${x.at} 關</td>${STG.map((_,i)=>x.st[i+1]!==undefined?`<td>${x.st[i+1]}</td>`:'<td class="x">－</td>').join('')}<td class="t">${sum(x)}</td></tr>`;
- const empty=`<tr><td colspan="${STG.length+5}">還沒有紀錄，打完一關就會出現。</td></tr>`;
+ const L=sv.log.filter(x=>bdD==='all'||x.d===bdD),head=`<tr><th>名字</th><th>難度</th><th>時間</th><th>結果</th><th>到達</th>${STG.map((x,i)=>`<th>${i+1} ${x.n}</th>`).join('')}<th>總分</th></tr>`;
+ const rp=(x,i)=>{const n=(x.tr||{})[i+1]||0;return n>1?`<small>重玩 ${n-1}</small>`:''};
+ const row=x=>`<tr class="${x.id===(sv.runs[x.d]||{}).rid&&x.end==='go'?'now':''}"><td class="nm">${esc(runName(x))}</td><td><span class="df df-${x.d}">${DF[x.d].n}</span></td><td>${x.t}</td><td><span class="tag ${EN[x.end][1]}">${EN[x.end][0]}${x.end==='clear'&&x.rk!=null?'・'+RK[x.rk].n:''}</span></td><td>第 ${x.at} 關</td>${STG.map((_,i)=>x.st[i+1]!==undefined?`<td>${x.st[i+1]}${rp(x,i)}</td>`:`<td class="x">－${rp(x,i)}</td>`).join('')}<td class="t">${sum(x)}</td></tr>`;
+ const empty=`<tr><td colspan="${STG.length+6}">還沒有紀錄，打完一關就會出現。</td></tr>`;
  $('bt').innerHTML=head+(L.length?L.slice().sort((a,b)=>sum(b)-sum(a)).slice(0,10).map(row).join(''):empty);
  $('bl2').innerHTML=head+(L.length?L.slice(0,20).map(row).join(''):empty)}
 $('awgo').onclick=()=>show('end');
@@ -926,7 +927,7 @@ function prep(){const k=String(cur().at),L=LV[k];lv=k;{const c=cur(),R=sv.log.fi
  $('rn').innerHTML=R?`<b>這一輪：</b><span>${esc(runName(R))}</span>`:`<label for="rname"><b>這一輪的名字</b></label><input id="rname" maxlength="16" autocomplete="off"><button type="button" id="rdice">換一個</button>`;
  if(!R){$('rname').value=c.nm||rname();$('rname').oninput=()=>{c.nm=$('rname').value.trim();save()};$('rdice').onclick=()=>{$('rname').value=c.nm=rname();save()};c.nm=$('rname').value}}$('pt').textContent=`第 ${k} 關　${L.n}`;$('pd').textContent=L.d+'。';
  const crowd=walkers(k).length,names=t=>Object.keys(L.b).filter(i=>S[i].k===t).sort((a,b)=>L.b[b]-L.b[a]).map(i=>S[i].n).join('、');
- $('pl').innerHTML=[['難度',df().n],['過關門檻',goalOf(k)+' 分'],['極限分數',limOf(k)+' 分'],['路人',crowd+' 位'],['槍聲傳遞',L.amb>1.05?'遠':L.amb<.8?'近':'普通'],...(L.rng?[['遮擋',`${L.obs}多，約 ${Math.round(L.rng/10)} 公尺外的子彈開始被擋`]]:[]),...(L.nsc?[['瞄準鏡',`沒用：${L.nsc}`]]:[]),...(L.echo?[['回音',`音量 ${(L.eq||1)+1} 級以上，每開一槍警戒就往上跳`]]:[]),['外來種',names('inv')],['保育類',names('pro')],['這一輪總分',cur().tot+' 分'],...(()=>{const R=sv.log.find(x=>x.id===cur().rid&&x.end==='go');return R&&R.st[k]!==undefined?[['本關目前最高',R.st[k]+' 分']]:[]})()].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
+ $('pl').innerHTML=[['難度',df().n],['過關門檻',goalOf(k)+' 分'],['極限分數',limOf(k)+' 分'],['路人',crowd+' 位'],['槍聲傳遞',L.amb>1.05?'遠':L.amb<.8?'近':'普通'],...(L.rng?[['遮擋',`${L.obs}多，約 ${Math.round(L.rng/10)} 公尺外的子彈開始被擋`]]:[]),...(L.nsc?[['瞄準鏡',`沒用：${L.nsc}`]]:[]),...(L.echo?[['回音',`音量 ${(L.eq||1)+1} 級以上，每開一槍警戒就往上跳`]]:[]),['外來種',names('inv')],['保育類',names('pro')],['這一輪總分',cur().tot+' 分'],...(()=>{const R=sv.log.find(x=>x.id===cur().rid&&x.end==='go'),n=R&&R.tr&&R.tr[k]||0;return n?[['這關已打',`${n} 次，這次是第 ${n+1} 次`]]:[]})(),...(()=>{const R=sv.log.find(x=>x.id===cur().rid&&x.end==='go');return R&&R.st[k]!==undefined?[['本關目前最高',R.st[k]+' 分']]:[]})()].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('pc').getContext('2d').drawImage(bgOf(k),0,180,1920,800,0,0,960,400);
  $('guns').innerHTML=Object.entries(GUN).map(([i,g])=>`<div class="card" data-on="${sv.gun===i?1:0}"><canvas width="520" height="184"></canvas><strong>${g.n}</strong><p>${g.d}</p><span>音量 ${vol(i).lv} 級</span>${pips(vol(i).lv,5)}<span>集彈</span>${pips(Math.min(5,{p1:1,smg:2,p2:3,rif:5}[i]+(sv.scope?1:0)),5)}<span>殺傷距離</span>${pips({p1:1,p2:2,smg:3,rif:5}[i],5)}<span>收槍 ${(g.io[1]*ioq()).toFixed(1)} 秒，拿槍 ${(g.io[0]*ioq()).toFixed(1)} 秒</span><button type="button" id="g-${i}" data-gun="${i}" aria-pressed="${sv.gun===i}">${sv.gun===i?'帶這把':'選這把'}</button></div>`).join('');
  $('guns').querySelectorAll('canvas').forEach((v,n)=>{const c=v.getContext('2d'),i=Object.keys(GUN)[n],z=i==='rif'||i==='smg'?2.2:2.5;c.translate(i==='rif'?205:i==='smg'?220:200,i[0]==='p'?106:112);c.scale(z,z);drawGun(c,i)});
