@@ -122,7 +122,10 @@ button:disabled{opacity:.5;cursor:default}
 </section>
 <section id="prep" class="sheet panel" hidden><header><h2 id="pt"></h2><button type="button" data-go="home">回主畫面</button></header>
  <div id="brief"><canvas id="pc" width="960" height="400"></canvas><div><p id="pd"></p><ul id="pl"></ul></div></div>
- <div class="grid" id="guns"></div><div class="grid two" id="ups"></div><button type="button" id="begin">出發</button></section>
+ <div id="rn"></div><div class="grid" id="guns"></div><div class="grid two" id="ups"></div><button type="button" id="begin">出發</button></section>
+<style>#rn{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#fff;color:var(--ink);border-radius:14px;padding:12px 14px}#rn b{font-size:17px}
+#rn input{font:inherit;font-size:18px;font-weight:900;padding:8px 12px;border:2px solid #9cc7cc;border-radius:10px;min-width:0;flex:1 1 180px;max-width:320px;color:var(--ink)}
+#rn button{padding:8px 14px}#rn span{font-size:18px;font-weight:900}</style>
 <section id="guide" class="sheet panel" hidden><header><h2>鳥類圖鑑</h2><button type="button" data-go="home">回主畫面</button></header><h3>最容易認錯的三組</h3><div class="grid" id="twins"></div><h3>全部 18 種</h3><div class="row" id="flt"></div><div class="grid" id="birds"></div></section>
 <style>
 .panel h3{margin:6px 0 0;font-size:22px;font-weight:900}
@@ -145,7 +148,7 @@ button:disabled{opacity:.5;cursor:default}
 <style>
 #board table{border-collapse:collapse;width:100%;min-width:640px;background:#fff;color:var(--ink);border-radius:10px;overflow:hidden;font-size:14px}
 #board th,#board td{padding:7px 8px;text-align:right;border-bottom:1px solid #d6e5e7;white-space:nowrap}#board th{background:#d9eef0;font-weight:900}
-#board td:nth-child(-n+3),#board th:nth-child(-n+3){text-align:left}#board td.t{font-weight:900;font-size:16px}#board tr.now td{background:#fff6c8}
+#board td:nth-child(-n+4),#board th:nth-child(-n+4){text-align:left}#board td.nm{font-weight:900}#board td.t{font-weight:900;font-size:16px}#board tr.now td{background:#fff6c8}
 #board td.x{color:#a0b4b8}#board .tag{font-size:13px}#bd button[aria-pressed=true]{background:var(--sun)}
 </style>
 <section id="how" class="sheet panel" hidden><header><h2>玩法</h2><button type="button" data-go="home">回主畫面</button></header>
@@ -278,9 +281,13 @@ try{const o=JSON.parse(localStorage.getItem('birdbiz2')),a=JSON.parse(localStora
 sv.camo=sv.shoe=false;
 /* one record per attempt at the campaign: from stage 1 until the player is caught, runs out of time, quits, or clears stage 9.
    st holds the best score of each stage in that attempt; a failed retry never adds, only a higher score replaces. */
-const runRec=()=>{const c=cur();let R=sv.log.find(x=>x.id===c.rid);if(!R||R.end!=='go'){const n=new Date();R={id:Date.now(),d:sv.d,t:`${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,st:{},end:'go',at:c.at};sv.log.unshift(R);c.rid=R.id;
+const runRec=()=>{const c=cur();let R=sv.log.find(x=>x.id===c.rid);if(!R||R.end!=='go'){const n=new Date();R={nm:(c.nm||rname()).slice(0,16),id:Date.now(),d:sv.d,t:`${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,st:{},end:'go',at:c.at};sv.log.unshift(R);c.rid=R.id;
  if(sv.log.length>80){const keep=sv.log.filter(x=>x.end==='go'),old=sv.log.filter(x=>x.end!=='go').sort((a,b)=>sum(b)-sum(a)),top=old.slice(0,30);sv.log=sv.log.filter(x=>keep.includes(x)||top.includes(x)||sv.log.indexOf(x)<50)}}return R};
 const sum=R=>Object.values(R.st).reduce((n,v)=>n+v,0);
+/* every run gets a name, chosen before stage 1 */
+const RN1=['暗夜','無敵','佛系','膽小','急性子','神射','夜市','阿伯','社畜','週末','厭世','熱血','低調','傳說','菜鳥','不死'],RN2=['獵人','打鳥王','槍手','鳥神','狙擊手','遊俠','特攻隊','鳥仔殺手','老司機','外來種剋星','BB 大師','隱形人'];
+const rname=()=>pick(RN1)+pick(RN2);
+const runName=R=>R.nm||`第 ${sv.log.filter(x=>x.d===R.d).reverse().indexOf(R)+1} 輪`;
 const save=()=>{try{localStorage.setItem('birdbiz2',JSON.stringify(sv))}catch(e){}},cur=()=>sv.runs[sv.d];
 /* silencer: two volume levels quieter; scope: tighter groups. Either one makes the gun slower to draw and stow. */
 const ioq=()=>1+(sv.hush?.5:0)+(sv.scope?.5:0);
@@ -670,16 +677,16 @@ function finish(ok){music(false);
  if(ok&&get>prev)R.st[k]=get;R.at=Math.max(R.at,pass?Math.min(k+1,LAST):k);const tot=sum(R);
  if(all)R.end='clear';else if(!ok){R.end=r.why==='time'?'time':'caught';R.at=k}
  const b=sv.best[sv.d]||(sv.best[sv.d]={at:0,tot:0,clear:0});b.at=Math.max(b.at,pass?k:k-1);b.tot=Math.max(b.tot,tot);if(all)b.clear++;
- if(pass&&!all){c.at=k+1;c.tot=tot}else if(!ok||all){c.at=1;c.tot=0;c.rid=0}else c.tot=tot;save();
+ if(pass&&!all){c.at=k+1;c.tot=tot}else if(!ok||all){c.at=1;c.tot=0;c.rid=0;c.nm=''}else c.tot=tot;save();
  const rk=all?rankOf(tot):-1;if(all){R.rk=rk;sv.aw=sv.aw||{};sv.aw[sv.d]=Math.max(sv.aw[sv.d]??-1,rk);sv.eggs=sv.eggs||[];if(!sv.eggs.includes(rk))sv.eggs.push(rk);save()}
  $('et').textContent=all?'全部破關！':pass?'過關！':ok?'分數不夠':'Game over';$('end').classList.toggle('bad',!pass);
  $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}（極限 ${LIMSUM()} 的 ${Math.round(tot/LIMSUM()*100)}%），第 ${rk+1} 級「${RK[rk].n}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。重打這一關只算最高的一次`+(prev?`，目前最高 ${Math.max(prev,get)} 分。`:'。'):(r.why==='time'?'時間到還沒離開，巡邏車把出口堵住了。':'警察認出你的衣服。')+`倒在第 ${k} 關，這一輪總分 ${tot} 分已記入記分板，從第一關重新開始。`;
  $('again').textContent=all?'再挑戰一次':pass?`下一關：${STG[k].n}`:ok?'重打這一關':'從第一關開始';
- const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${bare*5}%`]]:[]),['結算',get],['門檻',r.goal],...(prev&&ok?[['本關之前最高',prev]]:[]),['這一輪總分',tot],[`測試最高分 ${topOf(k)}`,Math.round(get/topOf(k)*100)+'%']];
+ const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${Math.round(bare*TLB*100)}%`]]:[]),['結算',get],['門檻',r.goal],...(prev&&ok?[['本關之前最高',prev]]:[]),[`「${runName(R)}」總分`,tot],[`極限分數 ${limOf(k)}`,Math.round(get/limOf(k)*100)+'%']];
  $('el').innerHTML=rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('got').innerHTML=Object.entries(r.log||{}).map(([k,n])=>`<span class="${S[k].k}"><img src="photos/${k}.jpg" alt="">${S[k].n} ×${n}</span>`).join('');
  if(pass){tone(523,.15,'triangle',.12);setTimeout(()=>tone(784,.25,'triangle',.12),140)}else tone(300,.8,'sawtooth',.12,60);
- show('end');if(all)setTimeout(()=>award(rk,tot,1),60)}
+ show('end');if(all)setTimeout(()=>{award(rk,tot,1);$('awd').textContent=`「${runName(R)}」　`+$('awd').textContent},60)}
 
 /* ---------- award ceremony: one scene per rank ---------- */
 let AW=null;
@@ -897,9 +904,9 @@ const EN={go:['進行中','com'],clear:['全破','inv'],caught:['被抓','pro'],
 let bdD;
 function board(){bdD=bdD||sv.d;$('bd').innerHTML=Object.entries(DF).map(([k,d])=>`<button type="button" id="b-${k}" data-bd="${k}" aria-pressed="${bdD===k}">${d.n}</button>`).join('');
  const eg=sv.eggs||[];$('aw8').innerHTML=RK.map((x,i)=>`<button type="button" data-aw="${i}" ${eg.includes(i)?'':'disabled'}><b>獎項 ${i+1}</b>${eg.includes(i)?x.n:'？？？'}</button>`).join('');
- const L=sv.log.filter(x=>x.d===bdD),head=`<tr><th>時間</th><th>結果</th><th>到達</th>${STG.map((x,i)=>`<th>${i+1} ${x.n}</th>`).join('')}<th>總分</th></tr>`,cid=cur&&sv.runs[bdD].rid;
- const row=x=>`<tr class="${x.id===cid&&x.end==='go'?'now':''}"><td>${x.t}</td><td><span class="tag ${EN[x.end][1]}">${EN[x.end][0]}${x.end==='clear'&&x.rk!=null?'・'+RK[x.rk].n:''}</span></td><td>第 ${x.at} 關</td>${STG.map((_,i)=>x.st[i+1]!==undefined?`<td>${x.st[i+1]}</td>`:'<td class="x">－</td>').join('')}<td class="t">${sum(x)}</td></tr>`;
- const empty=`<tr><td colspan="13">還沒有紀錄，打完一關就會出現。</td></tr>`;
+ const L=sv.log.filter(x=>x.d===bdD),head=`<tr><th>名字</th><th>時間</th><th>結果</th><th>到達</th>${STG.map((x,i)=>`<th>${i+1} ${x.n}</th>`).join('')}<th>總分</th></tr>`,cid=cur&&sv.runs[bdD].rid;
+ const row=x=>`<tr class="${x.id===cid&&x.end==='go'?'now':''}"><td class="nm">${esc(runName(x))}</td><td>${x.t}</td><td><span class="tag ${EN[x.end][1]}">${EN[x.end][0]}${x.end==='clear'&&x.rk!=null?'・'+RK[x.rk].n:''}</span></td><td>第 ${x.at} 關</td>${STG.map((_,i)=>x.st[i+1]!==undefined?`<td>${x.st[i+1]}</td>`:'<td class="x">－</td>').join('')}<td class="t">${sum(x)}</td></tr>`;
+ const empty=`<tr><td colspan="${STG.length+5}">還沒有紀錄，打完一關就會出現。</td></tr>`;
  $('bt').innerHTML=head+(L.length?L.slice().sort((a,b)=>sum(b)-sum(a)).slice(0,10).map(row).join(''):empty);
  $('bl2').innerHTML=head+(L.length?L.slice(0,20).map(row).join(''):empty)}
 $('awgo').onclick=()=>show('end');
@@ -915,7 +922,9 @@ function home(){ctlSet();const c=cur(),b=sv.best[sv.d];$('mute').textContent='�
  $('maps').innerHTML=STG.map((l,i)=>`<div class="${i+1<c.at?'done':i+1===c.at?'now':'lock'}"><canvas width="160" height="100" data-k="${i+1}"></canvas><span>${i+1} ${l.n}</span></div>`).join('');fitMaps();thumbs()}
 const pips=(n,m)=>`<span class="pip">${Array.from({length:m},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}</span>`;
 /* choose a gun before every stage */
-function prep(){const k=String(cur().at),L=LV[k];lv=k;$('pt').textContent=`第 ${k} 關　${L.n}`;$('pd').textContent=L.d+'。';
+function prep(){const k=String(cur().at),L=LV[k];lv=k;{const c=cur(),R=sv.log.find(x=>x.id===c.rid&&x.end==='go');
+ $('rn').innerHTML=R?`<b>這一輪：</b><span>${esc(runName(R))}</span>`:`<label for="rname"><b>這一輪的名字</b></label><input id="rname" maxlength="16" autocomplete="off"><button type="button" id="rdice">換一個</button>`;
+ if(!R){$('rname').value=c.nm||rname();$('rname').oninput=()=>{c.nm=$('rname').value.trim();save()};$('rdice').onclick=()=>{$('rname').value=c.nm=rname();save()};c.nm=$('rname').value}}$('pt').textContent=`第 ${k} 關　${L.n}`;$('pd').textContent=L.d+'。';
  const crowd=walkers(k).length,names=t=>Object.keys(L.b).filter(i=>S[i].k===t).sort((a,b)=>L.b[b]-L.b[a]).map(i=>S[i].n).join('、');
  $('pl').innerHTML=[['難度',df().n],['過關門檻',goalOf(k)+' 分'],['極限分數',limOf(k)+' 分'],['路人',crowd+' 位'],['槍聲傳遞',L.amb>1.05?'遠':L.amb<.8?'近':'普通'],...(L.rng?[['遮擋',`${L.obs}多，約 ${Math.round(L.rng/10)} 公尺外的子彈開始被擋`]]:[]),...(L.nsc?[['瞄準鏡',`沒用：${L.nsc}`]]:[]),...(L.echo?[['回音',`音量 ${(L.eq||1)+1} 級以上，每開一槍警戒就往上跳`]]:[]),['外來種',names('inv')],['保育類',names('pro')],['這一輪總分',cur().tot+' 分'],...(()=>{const R=sv.log.find(x=>x.id===cur().rid&&x.end==='go');return R&&R.st[k]!==undefined?[['本關目前最高',R.st[k]+' 分']]:[]})()].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('pc').getContext('2d').drawImage(bgOf(k),0,180,1920,800,0,0,960,400);
