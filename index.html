@@ -143,7 +143,7 @@ button:disabled{opacity:.5;cursor:default}
 </style>
 <dialog id="big"></dialog>
 <section id="vox" class="sheet panel" hidden><header><h2>語音</h2><button type="button" data-go="home">回主畫面</button></header>
- <p>聲音用的是這台裝置內建的中文語音，每台不一樣。選好聽一點的，按「試聽」確認。</p>
+ <p>台詞已經內建配音（主角是年輕男生的聲音）。只有配音檔載不到時，才會改用這台裝置內建的中文語音，下面可以選要用哪一個。</p>
  <div class="card"><label for="vh"><b>主角（男性青年）</b></label><div class="row"><select id="vh"></select><button type="button" id="vht">試聽</button></div></div>
  <div class="card"><label for="vo"><b>路人</b></label><div class="row"><select id="vo"></select><button type="button" id="vot">試聽</button></div></div>
  <p id="vnote"></p></section>
@@ -590,7 +590,15 @@ const otherV=()=>vByName(sv.vo)||ZH.find(v=>!MALE.test(v.name)&&/TW|Hant/i.test(
 /* pitch and pace per speaker; hero is a young man: if his voice is not a male one, pitch it down a little */
 const VX={hero:{p:.95,r:1.32},granny:{p:1.25,r:1.05},phone:{p:1.15,r:1.38},jogger:{p:1.05,r:1.4},dog:{p:1.1,r:1.3},birder:{p:.95,r:1.2},hiker:{p:.9,r:1.25},ranger:{p:.8,r:1.2},rider:{p:1,r:1.45}};
 const MALEPPL=['ranger','hiker','rider'];
-function speak(t,who='hero',onS,onE){if(sv.mute)return;try{if(!ZH.length)listZH();const u=new SpeechSynthesisUtterance(t),c=VX[who]||VX.phone;
+/* recorded lines (generated offline with the Kokoro voice model): hero = young man; passers-by f/g/m by kind. Falls back to the device voice. */
+const CLIP={},clipKey=(t,who)=>{let i=TRASH.indexOf(t);if(who==='hero'&&i>=0)return 'h'+String(i).padStart(2,'0');if(t==='這裡禁止獵捕！')return 'ranger';
+ const v=MALEPPL.includes(who)?'m':who==='granny'?'g':'f';i=QT.indexOf(t);if(i>=0)return 'q'+v+i;i=OUCH.indexOf(t);if(i>=0)return 'o'+v+i;return null};
+const loadClip=k=>CLIP[k]||(CLIP[k]=ac?fetch('voice/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).catch(()=>{delete CLIP[k];return null}):Promise.resolve(null));
+function preloadClips(){if(!ac)return;TRASH.forEach((_,i)=>loadClip('h'+String(i).padStart(2,'0')));for(const v of 'fgm'){QT.forEach((_,i)=>loadClip('q'+v+i));OUCH.forEach((_,i)=>loadClip('o'+v+i))}loadClip('ranger')}
+function speak(t,who='hero',onS,onE){if(sv.mute)return;const k=clipKey(t,who);
+ if(k&&ac){loadClip(k).then(buf=>{if(!buf){tts(t,who,onS,onE);return}const src=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.1;src.buffer=buf;src.connect(g).connect(ac.destination);src.onended=()=>onE&&onE();onS&&onS();src.start()});return}
+ tts(t,who,onS,onE)}
+function tts(t,who,onS,onE){try{if(!ZH.length)listZH();const u=new SpeechSynthesisUtterance(t),c=VX[who]||VX.phone;
  let v=who==='hero'?heroV():MALEPPL.includes(who)?(ZH.find(v=>MALE.test(v.name)&&v!==heroV())||heroV()):otherV();if(v){u.voice=v;u.lang=v.lang}else u.lang='zh-TW';
  u.pitch=c.p*(who==='hero'&&v&&!MALE.test(v.name)?.78:1);u.rate=c.r;u.volume=1;if(onS)u.onstart=onS;if(onE)u.onend=u.onerror=onE;speechSynthesis.speak(u)}catch(e){}}
 function talk(t){TK={t,a:1.5+[...t].length*.22,speaking:false};speak(t,'hero',()=>{if(TK&&TK.t===t)TK.speaking=true},()=>{if(TK&&TK.t===t){TK.speaking=false;TK.a=Math.max(TK.a,.8)}})}
@@ -608,7 +616,7 @@ const stow=v=>{if(mode!=='play'||paused)return;me.want=v??!me.want;aim.down=fals
 const near=()=>{const d=Math.hypot(aim.x+cam-me.x,aim.y-(feet()-116*psc()));return (1-.64*me.z)*(.55+Math.min(1.4,d/700)*.75*(sv.scope&&!LV[lv]?.nsc?.4:1))};
 const spread=()=>gun().sp*((key.l||key.r||key.u||key.d)?1.7:1)*(.72+me.bl*.7)*near();
 
-function start(id){setTimeout(()=>music(true),0);TK=null;try{speechSynthesis.cancel()}catch(e){}
+function start(id){setTimeout(()=>music(true),0);preloadClips();TK=null;try{speechSynthesis.cancel()}catch(e){}
  wake();lv=id;birds=[];ppl=[];shots=[];fx=[];msg=[];brk=[];spawnB=0;time=0;paused=false;
  run={s:0,inv:0,com:0,pro:0,win:0,cop:0,str:0,heat:0,next:5,last:640,call:null,walk:walkers(id),goal:goalOf(id),bi:0,wi:0,fired:0,got:0,since:0};
  Object.assign(me,{x:W/2,z:0,st:1,dk:0,bl:0,cool:0,rl:0,exit:0,ammo:gun().mag});key.l=key.r=key.u=key.d=0;me.want=true;
