@@ -116,7 +116,7 @@ button:disabled{opacity:.5;cursor:default}
  <div style="display:grid;gap:14px">
   <div id="maps"></div>
   <div class="row"><div id="diff" role="group" aria-label="難度"></div><button type="button" id="go" data-go="prep"></button><button type="button" id="reset">重新開始</button></div>
-  <div class="row"><button type="button" data-go="board">記分板</button><button type="button" data-go="guide">鳥類圖鑑</button><button type="button" data-go="how">玩法</button><button type="button" id="mute">音效：開</button><button type="button" id="mus">音樂：開</button><button type="button" id="ctl"></button><button type="button" id="fs" hidden>全螢幕</button><span class="coin" id="coin"></span></div>
+  <div class="row"><button type="button" data-go="board">記分板</button><button type="button" data-go="guide">鳥類圖鑑</button><button type="button" data-go="how">玩法</button><button type="button" id="mute">音效：開</button><button type="button" id="mus">音樂：開</button><button type="button" data-go="vox">語音</button><button type="button" id="ctl"></button><button type="button" id="fs" hidden>全螢幕</button><span class="coin" id="coin"></span></div>
   <p class="law">情節純屬虛構。現實中未經許可獵捕野鳥違反《野生動物保育法》，外來種也不能自行射擊。</p>
  </div>
 </section>
@@ -142,6 +142,12 @@ button:disabled{opacity:.5;cursor:default}
 #got{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin:0 0 12px;font-size:13px;font-weight:700}#got img{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border-radius:6px;display:block;border:3px solid #cfe3e6}#got .inv img{border-color:var(--sun)}#got .pro img{border-color:var(--red)}#got span{background:none;color:var(--ink)}
 </style>
 <dialog id="big"></dialog>
+<section id="vox" class="sheet panel" hidden><header><h2>語音</h2><button type="button" data-go="home">回主畫面</button></header>
+ <p>聲音用的是這台裝置內建的中文語音，每台不一樣。選好聽一點的，按「試聽」確認。</p>
+ <div class="card"><label for="vh"><b>主角（男性青年）</b></label><div class="row"><select id="vh"></select><button type="button" id="vht">試聽</button></div></div>
+ <div class="card"><label for="vo"><b>路人</b></label><div class="row"><select id="vo"></select><button type="button" id="vot">試聽</button></div></div>
+ <p id="vnote"></p></section>
+<style>#vox select{font:inherit;font-size:17px;padding:8px 10px;border-radius:10px;border:2px solid #9cc7cc;min-width:0;flex:1 1 220px;max-width:420px;color:var(--ink)}#vox .card{display:grid;gap:8px}#vox .card b{font-size:18px}</style>
 <section id="board" class="sheet panel" hidden><header><h2>記分板</h2><button type="button" data-go="home">回主畫面</button></header>
  <p>每一輪從第一關開始，被抓、超時或放棄就結束。各關以那一輪裡的最高分計算，總分是各關加總。分數下面的「重玩 N」是那一關分數不夠又重打的次數。</p>
  <div class="row" id="bd"></div><h3>頒獎典禮</h3><div id="aw8"></div><h3>最高總分</h3><div class="scroll"><table id="bt"></table></div><h3>最近紀錄</h3><div class="scroll"><table id="bl2"></table></div></section>
@@ -573,11 +579,21 @@ const me={x:640,z:0,st:1,dk:0,bl:0,want:true,cool:0,ammo:12,rl:0,walk:0,kick:0,e
 const aim={x:640,y:260,down:false},key={};
 const say=(t,x,y,f='#fff',z=26)=>msg.push({t,x,y,f,z,a:1.5});
 /* the player's comeback: a speech bubble over his head, on screen 1.5 s plus 0.22 s a character, and spoken aloud when sound is on */
-let TK=null,voice=null;
-const pickVoice=()=>{try{const V=speechSynthesis.getVoices();voice=V.find(v=>/zh[-_]TW/i.test(v.lang))||V.find(v=>/zh[-_](HK|Hant)/i.test(v.lang))||V.find(v=>/^zh/i.test(v.lang))||null}catch(e){}};
-try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-function talk(t){TK={t,a:1.5+[...t].length*.22,speaking:false};if(sv.mute)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(!voice)pickVoice();if(voice)u.voice=voice;u.lang=voice?voice.lang:'zh-TW';u.rate=1.12;u.pitch=.85;u.volume=1;
- u.onstart=()=>{if(TK&&TK.t===t)TK.speaking=true};u.onend=u.onerror=()=>{if(TK&&TK.t===t){TK.speaking=false;TK.a=Math.max(TK.a,.8)}};speechSynthesis.speak(u)}catch(e){}}
+let TK=null,ZH=[];
+/* voices: whatever Chinese voices this device has. The player picks one for the hero and one for passers-by; each kind of passer-by gets its own pitch and pace */
+const MALE=/li-?mu|male|男|kangkang|yunxi|yunjhe|yunyang|zhiwei|hanhan|daniel|jun|hao|ming|jian|wei\b/i;
+const listZH=()=>{try{ZH=speechSynthesis.getVoices().filter(v=>/^(zh|cmn|yue)/i.test(v.lang)).sort((a,b)=>(/TW|Hant/i.test(b.lang)?1:0)-(/TW|Hant/i.test(a.lang)?1:0))}catch(e){ZH=[]}return ZH};
+try{listZH();speechSynthesis.onvoiceschanged=()=>{listZH();if(!$('vox').hidden)voxUI()}}catch(e){}
+const vByName=n=>ZH.find(v=>v.name===n);
+const heroV=()=>vByName(sv.vh)||ZH.find(v=>MALE.test(v.name)&&/TW|Hant/i.test(v.lang))||ZH.find(v=>MALE.test(v.name))||ZH[0];
+const otherV=()=>vByName(sv.vo)||ZH.find(v=>!MALE.test(v.name)&&/TW|Hant/i.test(v.lang))||ZH.find(v=>!MALE.test(v.name))||ZH[0];
+/* pitch and pace per speaker; hero is a young man: if his voice is not a male one, pitch it down a little */
+const VX={hero:{p:.95,r:1.32},granny:{p:1.25,r:1.05},phone:{p:1.15,r:1.38},jogger:{p:1.05,r:1.4},dog:{p:1.1,r:1.3},birder:{p:.95,r:1.2},hiker:{p:.9,r:1.25},ranger:{p:.8,r:1.2},rider:{p:1,r:1.45}};
+const MALEPPL=['ranger','hiker','rider'];
+function speak(t,who='hero',onS,onE){if(sv.mute)return;try{if(!ZH.length)listZH();const u=new SpeechSynthesisUtterance(t),c=VX[who]||VX.phone;
+ let v=who==='hero'?heroV():MALEPPL.includes(who)?(ZH.find(v=>MALE.test(v.name)&&v!==heroV())||heroV()):otherV();if(v){u.voice=v;u.lang=v.lang}else u.lang='zh-TW';
+ u.pitch=c.p*(who==='hero'&&v&&!MALE.test(v.name)?.78:1);u.rate=c.r;u.volume=1;if(onS)u.onstart=onS;if(onE)u.onend=u.onerror=onE;speechSynthesis.speak(u)}catch(e){}}
+function talk(t){TK={t,a:1.5+[...t].length*.22,speaking:false};speak(t,'hero',()=>{if(TK&&TK.t===t)TK.speaking=true},()=>{if(TK&&TK.t===t){TK.speaking=false;TK.a=Math.max(TK.a,.8)}})}
 function drawTalk(c){if(!TK)return;const w=[],L=[...TK.t];for(let i=0;i<L.length;i+=13)w.push(L.slice(i,i+13).join(''));c.save();c.globalAlpha=Math.min(1,TK.a*2);c.font='900 24px "Noto Sans TC","Microsoft JhengHei",sans-serif';
  const bw=Math.max(...w.map(x=>c.measureText(x).width))+36,bh=w.length*32+22,x=clamp(me.x,cam+bw/2+10,cam+vw-bw/2-10),y=feet()-300-bh;
  rr(c,x-bw/2,y,bw,bh,16,'#fffdf2');c.strokeStyle='#173a41';c.lineWidth=3;c.beginPath();c.roundRect?c.roundRect(x-bw/2,y,bw,bh,16):c.rect(x-bw/2,y,bw,bh);c.stroke();
@@ -636,7 +652,7 @@ function land(s){
  const man=ppl.find(p=>p.st!=='gone'&&Math.abs(p.x-s.x)<19&&s.y>py(p)-152&&s.y<py(p));
  /* hitting the person who reported you: no penalty, they yelp and run, but the police hurry up by 3 s */
  if(man&&!blocked&&man.rep&&!man.t.cop){run.fired++;run.vent=(run.vent||0)+1;man.hurtT=time;shake=.5;
-  say(pick(OUCH),man.x,py(man)-200,'#ffd0c8',26);tone(980,.08,'square',.08,1400);tone(620,.18,'sawtooth',.06,380);
+  {const ln=pick(OUCH);say(ln,man.x,py(man)-200,'#ffd0c8',26);speak(ln,man.kind)}tone(980,.08,'square',.08,1400);tone(620,.18,'sawtooth',.06,380);
   if(man.st==='call')man.tm=Math.max(.2,man.tm-1.6);else{man.go=man.x<me.x?-1:1;man.dir=man.go;man.look=0;man.t={...man.t,v:240}}
   if(run.call){run.call.t=Math.max(1,run.call.t-3);say('打到檢舉的人，警察加速趕來！ −3 秒',cam+vw/2,240,'#ff6a5e',26)}return}
  if(man&&!blocked){run.s-=50;run.str=0;run.fired++;run.heat+=30;shake=1;say('打到人了 −50',s.x,s.y-40,'#ff6a5e',30);tone(240,.3,'sawtooth',.1,90);if(!man.t.cop&&man.st==='walk')rat(man);return}
@@ -659,7 +675,7 @@ function land(s){
  sit.forEach(([d,b],i)=>{if(kill?d<wide&&Math.random()<.12+.13*g.lv:d<wide*1.2||i===0&&d<320)flee(b,R(.08,.4));else if(d<wide*2){if(Math.random()<.06*g.lv)flee(b,R(.2,.9));else{b.act='alert';b.at=R(1.5,3)}}})}
 
 const QT=['鳥鳥那麼可愛，怎麼可以打鳥鳥！','外來種也是一條命！','我要發限時動態公審你！','你有沒有同理心！','我已經在社團發文了！','你小時候一定沒養過小雞！'];
-function rat(p){p.rep=1;p.st='call';p.tm=3.2;p.sx=me.x;p.look=0;p.dir=me.x>p.x?1:-1;run.holy=(run.holy||0)+1;const g=p.t===PPL.ranger;say(g?'這裡禁止獵捕！':pick(QT),p.x,380,g?'#fff':'#ffb3e0',26);tone(880,.12,'square',.05);if(!g)setTimeout(()=>tone(1320,.5,'sine',.07),120)}
+function rat(p){p.rep=1;p.kind=Object.keys(PPL).find(k=>PPL[k]===p.t)||'phone';p.st='call';p.tm=3.2;p.sx=me.x;p.look=0;p.dir=me.x>p.x?1:-1;run.holy=(run.holy||0)+1;const g=p.t===PPL.ranger,ln=g?'這裡禁止獵捕！':pick(QT);say(ln,p.x,380,g?'#fff':'#ffb3e0',26);speak(ln,p.kind);tone(880,.12,'square',.05);if(!g)setTimeout(()=>tone(1320,.5,'sine',.07),120)}
 /* what the player shouts back when someone reports him: shuffled, no repeats until all ten are used */
 const OUCH=['哎唷！你還敢打我！','痛死了！警察快來！','救命啊！他瘋了！','我要告你！我錄下來了！','打人喔！大家快來看！','你完蛋了，我再打一次電話！'];
 const TRASH=['美國人都能打獵，台灣就只會檢舉，難怪落後！','釣魚的你不抓，魚就不是命喔？','你吃雞排的時候怎麼不哭？','我打的是外來種，我是在幫生態加班好嗎！',
@@ -920,9 +936,9 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;phone(dt);
  if(mode==='play'||mode==='home'||mode==='end')render();requestAnimationFrame(loop)}
 
 /* ---------- menus ---------- */
-function show(m){if(m!=='play')music(false);mode=m;$('tc').hidden=!(m==='play'&&mob());for(const i of ['home','prep','guide','how','end','board','award'])$(i).hidden=i!==m;const p=m==='play';$('hud').hidden=!p;$('pad').hidden=!p||mob();$('stage').classList.toggle('play',p);$('bp').textContent='暫停';
+function show(m){if(m!=='play')music(false);mode=m;$('tc').hidden=!(m==='play'&&mob());for(const i of ['home','prep','guide','how','end','board','award','vox'])$(i).hidden=i!==m;const p=m==='play';$('hud').hidden=!p;$('pad').hidden=!p||mob();$('stage').classList.toggle('play',p);$('bp').textContent='暫停';
  if(m==='home'){lv='2';birds=[];ppl=[];for(let i=0;i<6;i++)addBird(0,0,true);shots=[];fx=[];msg=[];brk=[];run=null;home()}
- if(m==='prep')prep();if(m==='board')board();if(m==='guide')guide();if(!p){aim.down=false;key.l=key.r=key.u=key.d=0}size();$(m)?.querySelector('button:not(:disabled)')?.focus({preventScroll:true});if($(m))$(m).scrollTop=0}
+ if(m==='prep')prep();if(m==='board')board();if(m==='vox')voxUI();if(m==='guide')guide();if(!p){aim.down=false;key.l=key.r=key.u=key.d=0}size();$(m)?.querySelector('button:not(:disabled)')?.focus({preventScroll:true});if($(m))$(m).scrollTop=0}
 const EN={go:['進行中','com'],clear:['全破','inv'],caught:['被抓','pro'],time:['超時','pro'],quit:['放棄','com']};
 let bdD;
 function board(){bdD=bdD||'all';$('bd').innerHTML=[['all','全部'],...Object.entries(DF).map(([k,d])=>[k,d.n])].map(([k,n])=>`<button type="button" id="b-${k}" data-bd="${k}" aria-pressed="${bdD===k}">${n}</button>`).join('');
@@ -935,6 +951,11 @@ function board(){bdD=bdD||'all';$('bd').innerHTML=[['all','全部'],...Object.en
  $('bl2').innerHTML=head+(L.length?L.slice(0,20).map(row).join(''):empty)}
 $('awgo').onclick=()=>show('end');
 const fitMaps=()=>requestAnimationFrame(()=>document.querySelectorAll('#maps span').forEach(x=>{x.style.fontSize='';let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>x.clientWidth+1&&f>8){f-=.5;x.style.fontSize=f+'px'}}));addEventListener('resize',fitMaps);
+function voxUI(){listZH();const opt=(cur)=>ZH.length?ZH.map(v=>`<option value="${esc(v.name)}" ${v===cur?'selected':''}>${esc(v.name)}（${v.lang}${MALE.test(v.name)?'，男聲':''}）</option>`).join(''):'<option>找不到中文語音</option>';
+ $('vh').innerHTML=opt(heroV());$('vo').innerHTML=opt(otherV());
+ $('vh').onchange=()=>{sv.vh=$('vh').value;save()};$('vo').onchange=()=>{sv.vo=$('vo').value;save()};
+ $('vht').onclick=()=>{wake();try{speechSynthesis.cancel()}catch(e){}speak(pick(TRASH),'hero')};$('vot').onclick=()=>{wake();try{speechSynthesis.cancel()}catch(e){}speak(pick(QT),'phone')};
+ $('vnote').textContent=!ZH.length?'這台裝置沒有中文語音，所以不會說話，只會顯示字幕。':ZH.some(v=>MALE.test(v.name))?'':'這台裝置沒有中文男聲，主角先用其他聲音降低音調代替。iPhone 可以到「設定 › 輔助使用 › 朗讀內容 › 聲音 › 中文」下載加強版或其他聲音，下載後回來這裡選。'}
 let thumbT;
 /* paint the nine small views one at a time so the menu shows at once */
 function thumbs(){clearTimeout(thumbT);const L=[...$('maps').querySelectorAll('canvas')];const next=()=>{const v=L.shift();if(!v||mode!=='home')return;v.getContext('2d').drawImage(bgOf(v.dataset.k),300,150,1320,825,0,0,160,100);thumbT=setTimeout(next,16)};thumbT=setTimeout(next,60)}
