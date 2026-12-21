@@ -704,7 +704,7 @@ function cone(c,p){const y=py(p)-4;c.save();c.beginPath();c.rect(-EXT-100,540,W+
 function copNext(p){const cs=LV[lv].cov.filter(k=>!p.seen.includes(k)).sort((a,b)=>Math.hypot(a[0]-p.x,(a[2]-p.z)*300)-Math.hypot(b[0]-p.x,(b[2]-p.z)*300));const k=cs[Math.min(cs.length-1,Math.random()<.55?0:1+(Math.random()*3|0))];if(!k)return null;p.seen.push(k);return{x:k[0],z:k[2],k}}
 function copSend(p,x,z){const k=LV[lv].cov.find(k=>Math.abs(k[2]-z)<.12&&Math.abs(k[0]-x)<90);p.tg={x:k?k[0]:x,z:k?k[2]:z,k};if(k&&!p.seen.includes(k))p.seen.push(k);p.st='walk';p.busy=2.5}
 
-function bust(p){if(run.done)return;run.done=1;finish(false,p)}
+function bust(how){if(run.done)return;run.done=1;run.why=how||'seen';finish(false)}
 const LAST=STG.length;
 /* eight ranks for clearing all nine stages, by total over the sum of the stage limits; each comes with its own award ceremony */
 const RK=[{p:0,n:'菜鳥打鳥人',a:'麻雀叼來一張皺巴巴的獎狀'},{p:.18,n:'見習獵人',a:'阿嬤推著菜籃車來請你喝一瓶'},{p:.27,n:'公園常客',a:'鄰居的狗叼來一個飛盤'},{p:.37,n:'巷口高手',a:'外送員送來一座便當獎盃'},
@@ -719,7 +719,7 @@ function finish(ok){music(false);TK=null;try{speechSynthesis.cancel()}catch(e){}
  if(pass&&!all){c.at=k+1;c.tot=tot}else if(!ok||all){c.at=1;c.tot=0;c.rid=0;c.nm=''}else c.tot=tot;save();
  const rk=all?rankOf(tot):-1;if(all){R.rk=rk;sv.aw=sv.aw||{};sv.aw[sv.d]=Math.max(sv.aw[sv.d]??-1,rk);sv.eggs=sv.eggs||[];if(!sv.eggs.includes(rk))sv.eggs.push(rk);save()}
  $('et').textContent=all?'全部破關！':pass?'過關！':ok?'分數不夠':'Game over';$('end').classList.toggle('bad',!pass);
- $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}（極限 ${LIMSUM()} 的 ${Math.round(tot/LIMSUM()*100)}%），第 ${rk+1} 級「${RK[rk].n}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。重打這一關只算最高的一次`+(prev?`，目前最高 ${Math.max(prev,get)} 分。`:'。'):(r.why==='time'?'時間到還沒離開，巡邏車把出口堵住了。':'警察認出你的衣服。')+`倒在第 ${k} 關，這一輪總分 ${tot} 分已記入記分板，從第一關重新開始。`;
+ $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}（極限 ${LIMSUM()} 的 ${Math.round(tot/LIMSUM()*100)}%），第 ${rk+1} 級「${RK[rk].n}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。重打這一關只算最高的一次`+(prev?`，目前最高 ${Math.max(prev,get)} 分。`:'。'):({time:'時間到還沒離開，巡邏車把出口堵住了。',seen:'警察看到你，認出你的衣服。',found:'警察搜到你躲的掩體。',touch:'警察走到你旁邊，當場抓到。'}[r.why]||'被警察抓到。')+`倒在第 ${k} 關，這一輪總分 ${tot} 分已記入記分板，從第一關重新開始。`;
  $('again').textContent=all?'再挑戰一次':pass?`下一關：${STG[k].n}`:ok?'重打這一關':'從第一關開始';
  const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],...(r.vent?[['射檢舉的人洩憤',r.vent+' 次']]:[]),['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${Math.round(bare*TLB*100)}%`]]:[]),['結算',get],['門檻',r.goal],...(prev&&ok?[['本關之前最高',prev]]:[]),['這關打了',R.tr[k]>1?`${R.tr[k]} 次（重玩 ${R.tr[k]-1} 次）`:'1 次'],['難度',df().n],[`「${runName(R)}」總分`,tot],[`極限分數 ${limOf(k)}`,Math.round(get/limOf(k)*100)+'%']];
  $('el').innerHTML=rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
@@ -806,14 +806,14 @@ function upd(dt){
  time+=dt;const r=run,L=LV[lv],g=gun(),left=TL-time;
  if(left<=30&&!r.w30){r.w30=1;say('剩 30 秒，準備離開',cam+vw/2,300,'#ffdc3a',32);tone(740,.25,'triangle',.1)}
  if(left<=10&&Math.ceil(left)!==r.wt){r.wt=Math.ceil(left);tone(880,.08,'square',.05)}
- if(left<=0){r.why='time';finish(false);return}
+ if(left<=0&&!(me.exit>0)){r.why='time';finish(false);return}
  /* player */
  const mv=(key.r?1:0)-(key.l?1:0),mz=(key.u?1:0)-(key.d?1:0);me.z=clamp(me.z+mz*dt*(out()?.5:.68)*pace(),0,1);const nk=nearCover();me.st=clamp(me.st+(me.want?dt/g.io[1]:-dt/g.io[0]),0,1);me.bl=Math.max(0,me.bl-dt*(g.au?1.1:.8));
  const duck=(out()||cops())&&nk&&!mz;me.dk=clamp(me.dk+(duck?dt*6:-dt*6),0,1);if(duck&&!mv&&!mz){me.x+=(nk[0]-me.x)*Math.min(1,dt*9);me.z+=(nk[2]-me.z)*Math.min(1,dt*9)}
  const sp=(out()?170:230)*pace();me.x=clamp(me.x+mv*sp*dt,24,W-24);me.walk=mv||mz?me.walk+dt*11:0;
  me.cool-=dt;me.kick=Math.max(0,me.kick-dt*7);if(me.rl>0&&(me.rl-=dt)<=0){me.ammo=g.mag;tone(700,.05,'triangle',.07)}
  if(aim.down&&g.au)fire();
- const edge=me.x<46||me.x>W-46;me.exit=edge?me.exit+dt:0;if(me.exit>.9){finish(true);return}
+ const edge=me.x<72||me.x>W-72;me.exit=edge?me.exit+dt:0;if(me.exit>.5){finish(true);return}
  /* squeaky shoes: birds, walkers and the officer all notice steps nearby */
  if(sv.shoe&&(mv||mz)){for(const b of birds)if(b.st==='sit'&&Math.hypot(b.x-me.x,(b.y-feet())*.8)<270&&Math.random()<dt*1.1)flee(b,R(.1,.4));for(const p of ppl){const d=gap(p);if(p.t.cop&&!p.out&&d<300)p.ta=Math.atan2((me.z-p.z)*300,me.x-p.x);else if(!p.t.cop&&p.st==='walk'&&d<170){p.look=Math.max(p.look,.5);p.dir=me.x>p.x?1:-1}}}
  /* shots */
@@ -830,7 +830,7 @@ function upd(dt){
    else if(p.st==='look'){p.tm-=dt;if(p.tm<1.4&&!p.half){p.half=1;let a=copLook(p);if(Math.abs(turn(p.ta,a))<1)a=p.ta+PI;p.ta=a}
     if(p.tm<=0){p.n=(p.n||0)+1;const q=p.n<6&&copNext(p);if(q)p.tg=q;else{p.out=1;p.tg={x:p.x>W/2?W+EXT+80:-EXT-80,z:.73}}p.st='walk'}}
    p.a+=clamp(turn(p.a,p.ta),-dt*3.2,dt*3.2);{const x=Math.cos(p.a);if(Math.abs(x)>.15)p.dir=Math.sign(x)}
-   if(!p.out&&gap(p)<(g.k&&p.st==='look'?88:46)){say('找到你了！',p.x,py(p)-210,'#ff6a5e',34);bust();return}
+   if(!p.out&&gap(p)<(g.k&&p.st==='look'?60:46)){say('找到你了！',p.x,py(p)-210,'#ff6a5e',34);bust(g.k&&p.st==='look'?'found':'touch');return}
   }else if(p.st==='walk'){
    if(p.look<=0){p.dir=p.go;p.x+=p.go*t.v*dt;p.w+=dt*(t.v>90?14:8);p.tm-=dt;if(p.tm<0){p.tm=R(4,8);if(Math.random()<.4){p.look=R(1,1.8);p.dir=-p.go}}}
    if((p.go>0&&p.x>W+EXT+90)||(p.go<0&&p.x<-EXT-90))p.st='gone';
@@ -840,7 +840,7 @@ function upd(dt){
    if(v||sn){p.see=1;p.sus+=dt*(sn?.5:t.q*(beside(p)&&!t.cop?1.5:1.25-(t.cop?gap(p)/SIGHT:Math.abs(me.x-p.x)/rg)*.8)*(!t.cop&&odd(p)?.28:1))*(sn?1:cm);if(sn&&Math.random()<dt*3){say('汪！',p.x+p.dir*62,520,'#fff',22);tone(260,.08,'sawtooth',.08,170)}if(t.cop){p.lx=me.x;p.lz=me.z}}
    else{if(t.cop&&p.see&&p.sus>.2&&p.busy<0&&!p.out){say('誰在那裡！',p.x,py(p)-200,'#ffdc3a',26);copSend(p,p.lx,p.lz)}p.see=0;p.sus=Math.max(0,p.sus-dt*.3)}
    danger=Math.max(danger,p.sus);
-   if(p.sus>=1){if(t.cop){say('就是這件衣服！站住！',p.x,py(p)-210,'#ff6a5e',36);bust();return}rat(p)}}}
+   if(p.sus>=1){if(t.cop){if(me.exit>0){p.sus=.95}else{say('就是這件衣服！站住！',p.x,py(p)-210,'#ff6a5e',36);bust('seen');return}}else rat(p)}}}
  ppl=ppl.filter(p=>p.st!=='gone'||(p.t.cop&&(r.heat=25,false)));
  /* residents at broken windows */
  /* a BB only knocks on the glass; whoever lives there looks out, and reports only a gun that is in plain view */
@@ -903,7 +903,7 @@ function weather(c){const w=LV[lv]&&LV[lv].wx;if(!w)return;const x0=-EXT-20,ww=W
 function render(){
  const d=cv.width/vw;cx.setTransform(1,0,0,1,0,0);cx.save();cx.scale(d,d);
  const sx=calm?0:Math.sin(time*80)*shake*5;cx.translate(-cam+sx,0);world(cx);if(mode==='play'||mode==='pause')weather(cx);
- for(const m of msg){cx.globalAlpha=Math.min(1,m.a*2);cx.font=`900 ${m.z}px "Noto Sans TC"`;const z=Math.min(m.z,m.z*(vw-24)/cx.measureText(m.t).width),w=cx.measureText(m.t).width*z/m.z/2+10;tx(cx,m.t,clamp(m.x,cam+w,cam+vw-w),Math.max(120,m.y),z,m.f)}cx.globalAlpha=1;if(mode==='play'||mode==='pause')drawTalk(cx);
+ for(const m of msg){cx.globalAlpha=Math.min(1,m.a*2);cx.font=`900 ${m.z}px "Noto Sans TC"`;const z=Math.min(m.z,m.z*(vw-24)/cx.measureText(m.t).width),w=cx.measureText(m.t).width*z/m.z/2+10;tx(cx,m.t,clamp(m.x,cam+w,cam+vw-w),Math.max(120,m.y),z,m.f)}cx.globalAlpha=1;if(mode==='play'||mode==='pause')drawTalk(cx);if(mode==='play'&&me.exit>0){bar(cx,me.x,feet()-235,Math.min(1,me.exit/.5),'#7ad06b');tx(cx,'離開中',me.x,feet()-258,20,'#fff')}
  if(mode==='play'){
   for(const p of ppl){const l=p.x<cam-10,r=p.x>cam+vw+10;if((l||r)&&p.x>-EXT-60&&p.x<W+EXT+60){const x=l?cam+22:cam+vw-22,s=l?-1:1;po(cx,p.t.cop?'#ff5148':'#ffdc3a',x+s*14,560,x-s*8,546,x-s*8,574)}}
   const ax=aim.x+cam,ay=aim.y,g=gun();
