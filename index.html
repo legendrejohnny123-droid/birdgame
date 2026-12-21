@@ -159,6 +159,7 @@ button:disabled{opacity:.5;cursor:default}
  <div class="card"><strong>躲在掩體後開槍</strong><p>拿槍靠近石頭、磚牆、樹叢、機車，會自動蹲到後面，遠處的路人看不到你的槍。但路人從旁邊經過（黃圈碰到你）還是會發現，要先收槍。</p></div>
  <div class="card"><strong>槍聲與距離</strong><p>音量分 1 到 5 級。地上橘圈是聽得到的範圍：在圈內會起疑並轉頭，在紅圈內會直接報警。賞鳥人和狗耳朵好，低頭族和外送員遲鈍。都市吵，聲音傳得近；叢林安靜，傳得遠。</p></div>
  <div class="card"><strong>瞄準與集彈</strong><p>左鍵開槍，R 換彈。準星圈就是子彈會散開的範圍，移動、甩準星、連續開槍都會變大，停住約一秒會收小。整張地圖哪裡都能瞄，但越遠越散、越靠運氣。</p></div>
+ <div class="card"><strong>射檢舉的人</strong><p>檢舉你的聖母可以射來洩憤，不扣分，對方會跳起來邊叫邊跑。但每射中一次，警察就提早 3 秒到。射到其他路人還是扣 50 分，而且他會馬上檢舉你。</p></div>
  <div class="card"><strong>每關不一樣</strong><p>有的關卡樹枝、招牌、曬衣架多，遠的子彈會被擋；有的巷子回音大，只有幾乎無聲的槍不會惹人注意；有的地方空曠，長槍才打得到。出發前看清楚關卡特性再選槍。</p></div>
  <div class="card"><strong>殺傷距離</strong><p>每把槍力道不同。超過殺傷距離，打中鳥也可能只掉幾根毛，鳥照樣飛走，越遠越常發生；大隻的鳥更耐打。手槍要靠近打，狙擊槍整張地圖都打得死。沒打中或沒打死，附近的鳥會全部飛走。</p></div>
  <div class="card"><strong>前後左右移動</strong><p>A、D 左右，W 靠近、S 退後（方向鍵也行）。越靠近鳥，子彈散得越小，爛槍也打得準。掩體分三排：最前排離路人最遠，聲音最安全；步道後面那排就在鳥下面，最好打，但路人從旁邊走過，一開槍就可能被聽到。掩體之間要自己算時機移動，走太近鳥也會被嚇飛。</p></div>
@@ -633,6 +634,11 @@ function land(s){
  if(blocked){say(pick([`打到${LV[lv].obs}了`,`被${LV[lv].obs}擋住`]),s.x,s.y-24,'#d9e6e8',22);tone(520,.05,'square',.05)}
  let g=gun(),hit=blocked?null:birds.filter(b=>b.st!=='fall'&&b.st!=='gone').map(b=>[Math.hypot(b.x-s.x,(b.y-4*b.b.s)-s.y),b]).filter(([d,b])=>d<19*b.b.s+3).sort((a,b)=>a[0]-b[0])[0];
  const man=ppl.find(p=>p.st!=='gone'&&Math.abs(p.x-s.x)<19&&s.y>py(p)-152&&s.y<py(p));
+ /* hitting the person who reported you: no penalty, they yelp and run, but the police hurry up by 3 s */
+ if(man&&!blocked&&man.rep&&!man.t.cop){run.fired++;run.vent=(run.vent||0)+1;man.hurtT=time;shake=.5;
+  say(pick(OUCH),man.x,py(man)-200,'#ffd0c8',26);tone(980,.08,'square',.08,1400);tone(620,.18,'sawtooth',.06,380);
+  if(man.st==='call')man.tm=Math.max(.2,man.tm-1.6);else{man.go=man.x<me.x?-1:1;man.dir=man.go;man.look=0;man.t={...man.t,v:240}}
+  if(run.call){run.call.t=Math.max(1,run.call.t-3);say('打到檢舉的人，警察加速趕來！ −3 秒',cam+vw/2,240,'#ff6a5e',26)}return}
  if(man&&!blocked){run.s-=50;run.str=0;run.fired++;run.heat+=30;shake=1;say('打到人了 −50',s.x,s.y-40,'#ff6a5e',30);tone(240,.3,'sawtooth',.1,90);if(!man.t.cop&&man.st==='walk')rat(man);return}
  run.fired++;if(hit)run.got++;
  if(hit){const b=hit[1],k=b.b,dd=Math.hypot(s.x-s.x0,s.y-s.y0),kr=g.kr/Math.sqrt(k.s),pk=killP(dd,k);
@@ -653,8 +659,9 @@ function land(s){
  sit.forEach(([d,b],i)=>{if(kill?d<wide&&Math.random()<.12+.13*g.lv:d<wide*1.2||i===0&&d<320)flee(b,R(.08,.4));else if(d<wide*2){if(Math.random()<.06*g.lv)flee(b,R(.2,.9));else{b.act='alert';b.at=R(1.5,3)}}})}
 
 const QT=['鳥鳥那麼可愛，怎麼可以打鳥鳥！','外來種也是一條命！','我要發限時動態公審你！','你有沒有同理心！','我已經在社團發文了！','你小時候一定沒養過小雞！'];
-function rat(p){p.st='call';p.tm=3.2;p.sx=me.x;p.look=0;p.dir=me.x>p.x?1:-1;run.holy=(run.holy||0)+1;const g=p.t===PPL.ranger;say(g?'這裡禁止獵捕！':pick(QT),p.x,380,g?'#fff':'#ffb3e0',26);tone(880,.12,'square',.05);if(!g)setTimeout(()=>tone(1320,.5,'sine',.07),120)}
+function rat(p){p.rep=1;p.st='call';p.tm=3.2;p.sx=me.x;p.look=0;p.dir=me.x>p.x?1:-1;run.holy=(run.holy||0)+1;const g=p.t===PPL.ranger;say(g?'這裡禁止獵捕！':pick(QT),p.x,380,g?'#fff':'#ffb3e0',26);tone(880,.12,'square',.05);if(!g)setTimeout(()=>tone(1320,.5,'sine',.07),120)}
 /* what the player shouts back when someone reports him: shuffled, no repeats until all ten are used */
+const OUCH=['哎唷！你還敢打我！','痛死了！警察快來！','救命啊！他瘋了！','我要告你！我錄下來了！','打人喔！大家快來看！','你完蛋了，我再打一次電話！'];
 const TRASH=['美國人都能打獵，台灣就只會檢舉，難怪落後！','釣魚的你不抓，魚就不是命喔？','你吃雞排的時候怎麼不哭？','我打的是外來種，我是在幫生態加班好嗎！',
  '你家貓一天抓三隻鳥，你怎麼不去報警抓牠？','蚊子你都拍死了，還敢說我？雙標欸！','八哥搶本土鳥的窩，你怎麼不去檢舉牠？','政府自己也在移除聖䴉，我只是不用領薪水！',
  '鴿子在你家冷氣上大便的時候，你怎麼不愛護牠？','有種去菜市場跟殺雞的講啊，雞也是鳥！','你吃的鴨賞也是鳥啊，怎麼不去檢舉謝雞鴨賞？','你烤肉夾雞翅的時候怎麼不心疼？',
@@ -698,7 +705,7 @@ function finish(ok){music(false);TK=null;try{speechSynthesis.cancel()}catch(e){}
  $('et').textContent=all?'全部破關！':pass?'過關！':ok?'分數不夠':'Game over';$('end').classList.toggle('bad',!pass);
  $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}（極限 ${LIMSUM()} 的 ${Math.round(tot/LIMSUM()*100)}%），第 ${rk+1} 級「${RK[rk].n}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。重打這一關只算最高的一次`+(prev?`，目前最高 ${Math.max(prev,get)} 分。`:'。'):(r.why==='time'?'時間到還沒離開，巡邏車把出口堵住了。':'警察認出你的衣服。')+`倒在第 ${k} 關，這一輪總分 ${tot} 分已記入記分板，從第一關重新開始。`;
  $('again').textContent=all?'再挑戰一次':pass?`下一關：${STG[k].n}`:ok?'重打這一關':'從第一關開始';
- const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${Math.round(bare*TLB*100)}%`]]:[]),['結算',get],['門檻',r.goal],...(prev&&ok?[['本關之前最高',prev]]:[]),['這關打了',R.tr[k]>1?`${R.tr[k]} 次（重玩 ${R.tr[k]-1} 次）`:'1 次'],['難度',df().n],[`「${runName(R)}」總分`,tot],[`極限分數 ${limOf(k)}`,Math.round(get/limOf(k)*100)+'%']];
+ const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],...(r.vent?[['射檢舉的人洩憤',r.vent+' 次']]:[]),['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${Math.round(bare*TLB*100)}%`]]:[]),['結算',get],['門檻',r.goal],...(prev&&ok?[['本關之前最高',prev]]:[]),['這關打了',R.tr[k]>1?`${R.tr[k]} 次（重玩 ${R.tr[k]-1} 次）`:'1 次'],['難度',df().n],[`「${runName(R)}」總分`,tot],[`極限分數 ${limOf(k)}`,Math.round(get/limOf(k)*100)+'%']];
  $('el').innerHTML=rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('got').innerHTML=Object.entries(r.log||{}).map(([k,n])=>`<span class="${S[k].k}"><img src="photos/${k}.jpg" alt="">${S[k].n} ×${n}</span>`).join('');
  if(pass){tone(523,.15,'triangle',.12);setTimeout(()=>tone(784,.25,'triangle',.12),140)}else tone(300,.8,'sawtooth',.12,60);
@@ -855,7 +862,7 @@ function world(c){
  for(const f of fx){c.globalAlpha=Math.max(0,f.a);if(f.ring){const u=1-f.a/.7;c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();c.ellipse(f.x,f.y,Math.max(1,f.rg*u),Math.max(1,f.rg*u/2),0,0,TAU);c.stroke()}else if(f.q){c.save();c.translate(f.x,f.y);c.rotate(f.r);el(c,0,0,8,2.6,f.f);c.restore()}else el(c,f.x,f.y,3,3,f.f)}c.globalAlpha=1;
  if(run&&(run.call||ppl.some(p=>p.t.cop))&&mode==='play'&&!calm){const u=Math.sin(time*7);c.fillStyle=u>0?'#ff2b1d14':'#1d5bff18';c.fillRect(-EXT,0,W+2*EXT,H)}}
 const bar=(c,x,y,v,f)=>{rr(c,x-30,y-6,60,12,6,'#0d2a31');rr(c,x-27,y-3,54*clamp(v,.05,1),6,3,f||(v>.6?'#ff5148':'#ffdc3a'))};
-function walker(c,p){const k=p.z===undefined?1:(1-p.z*.32)*1.28,Y=py(p),y=Y-166*k;c.save();c.translate(p.x,Y);c.scale(p.dir*k,k);person(c,p.t,p.w,p.st==='walk'&&p.look<=0,0,p.st);c.restore();
+function walker(c,p){const k=p.z===undefined?1:(1-p.z*.32)*1.28,Y=py(p),y=Y-166*k,ht=p.hurtT!=null?time-p.hurtT:9;c.save();c.translate(p.x+(ht<1.2?Math.sin(ht*60)*3:0),Y-(ht<1.2?Math.abs(Math.sin(ht*9))*18*(1.2-ht):0));c.scale(p.dir*k,k);person(c,p.t,p.w,p.st==='walk'&&p.look<=0,0,p.st);c.restore();
  if(p.st==='call'){bar(c,p.x,y-8,1-p.tm/3.2,'#ff5148');const g=p.t===PPL.ranger;if(!g){c.strokeStyle='#ffe14d';c.lineWidth=5;c.beginPath();c.ellipse(p.x,Y-160*k,21,6,0,0,TAU);c.stroke()}tx(c,g?'巡山員通報中':'聖母報警中',p.x,y-30,19,g?'#fff':'#ffb3e0')}else if(p.sus>.02)bar(c,p.x,y-8,p.sus);else if(p.al>0)tx(c,'？',p.x,y-12,32,'#ffdc3a')}
 /* cover and player, sorted by depth; the walkers are drawn between the two passes */
 function layer(c,a,b){const q=LV[lv].cov.map(k=>[712-150*k[2],k]);q.push([feet()-12,0]);for(const p of ppl)if(p.z!==undefined)q.push([py(p)+1,p]);
