@@ -176,7 +176,7 @@ button:disabled{opacity:.5;cursor:default}
  <div class="card"><strong>殺傷距離</strong><p>每把槍力道不同。超過殺傷距離，打中鳥也可能只掉幾根毛，鳥照樣飛走，越遠越常發生；大隻的鳥更耐打。手槍要靠近打，狙擊槍整張地圖都打得死。沒打中或沒打死，附近的鳥會全部飛走。</p></div>
  <div class="card"><strong>前後左右移動</strong><p>A、D 左右，W 靠近、S 退後（方向鍵也行）。越靠近鳥，子彈散得越小，爛槍也打得準。掩體分三排：最前排離路人最遠，聲音最安全；步道後面那排就在鳥下面，最好打，但路人從旁邊走過，一開槍就可能被聽到。掩體之間要自己算時機移動，走太近鳥也會被嚇飛。</p></div>
  <div class="card"><strong>警察來了</strong><p>警察認得你的衣服，收槍也沒用，被他看到就會被抓。靠近掩體會自動蹲下，躲在後面他看不到。他會先查你最後出現的地方，再一個一個掩體翻，紅色標記就是下一個。藍色扇形是他的視線，會前後左右轉動，也會被掩體擋住。快被查到時，從扇形外面繞到別的掩體。</p></div>
- <div class="card"><strong>離開</strong><p>時間到之前走到左右兩側的綠色「離開」柱子停一下，就能離場結算。左上角分數變綠色，代表不靠加成也已經超過門檻。</p></div>
+ <div class="card"><strong>離開</strong><p>時間到之前走到左右兩側的綠色「離開」柱子停一下，就能離場結算。左上角的分數已經算進目前拿到的加成（輕裝和隱藏加成），就是現在離開會拿到的結算分數；變綠色代表已經超過門檻。</p></div>
  <div class="card"><strong>計分與連擊</strong><p>外來種 +40 到 +120。連續打中外來種，每隻倍率多 0.1，最高 2 倍。12 秒沒打中下一隻，或打到本土鳥、保育類、路人，連擊就歸零。</p></div>
  <div class="card"><strong>最高分與隱藏加成</strong><p>每一關的鳥和路人都照固定時間出現，背熟就能進步。「極限分數」是理論上限：每隻外來種都打到、連擊不斷、5 個隱藏加成全拿、裝備全部不帶。另外有 5 個隱藏加成，達成一次才會公開條件。配件每少帶一件，結算多 10%。槍、配件和站位沒有標準答案，換一關就可能不一樣。</p></div>
  <div class="card"><strong>窗戶和路人</strong><p>沒打中鳥的 BB 彈會敲到後面的窗戶，玻璃不會破，也不扣分，但住戶會探頭看幾秒。躲在掩體後或把槍收好就沒事，槍露在外面被看到才會報警。打到路人扣 50 分，他會馬上報警。</p></div>
@@ -868,7 +868,8 @@ function upFx(dt){for(const f of fx){if(f.ring){f.a-=dt*1.6;continue}f.x+=f.vx*d
 
 let hk='';
 function hud(){const r=run,c=ppl.some(p=>p.t.cop),t=r.call?`聖母報警，${Math.ceil(r.call.t)} 秒後到`:c?(me.dk>.5?'躲著，警察搜索中':'警察認得你的衣服'):me.want?(sv.camo&&!nearCover()?'穿迷彩在路上很顯眼':'收槍中，路人不在意'):r.dg>.05?'被聖母盯上':'警戒',a=me.rl>0?'換彈':me.ammo,k=[r.s,a,t,r.heat|0,r.str,r.got,r.fired,Math.ceil(12-r.since),r.cop,gun().lv,me.want,Math.ceil(TL-time)].join();if(k===hk)return;hk=k;
- const tl=Math.max(0,Math.ceil(TL-time));$('hl').textContent=(tl/60|0)+':'+String(tl%60).padStart(2,'0');$('hc').style.background=tl<=30?'#c4261f':'';$('hs').textContent=r.s;$('hs').style.color=r.s>=r.goal?'#7df0a3':'';$('hg').textContent=`第 ${lv} 關，目標 ${r.goal}`;$('hv').textContent=gun().lv;$('hvn').textContent='音量：'+VN[gun().lv];$('bh').firstChild.nodeValue=me.want?'拿槍':'收槍';$('tF').classList.toggle('off',me.st>.04);$('bh').classList.toggle('on',!me.want);$('ha').textContent=a;$('ht').textContent=t;const i=$('heat');i.style.setProperty('--v',Math.min(100,r.heat)+'%');i.style.setProperty('--c',r.heat>65||c||r.call?'#ff5148':'#ffdc3a');$('job').textContent=(r.str?`連擊 ${r.str}，下一隻 ×${Math.min(2,1+r.str*.1).toFixed(1)}（剩 ${Math.max(0,Math.ceil(12-r.since))} 秒）`:'連擊 0')+(r.fired?`　命中率 ${Math.round(r.got/r.fired*100)}%`:'')}
+ const tl=Math.max(0,Math.ceil(TL-time));$('hl').textContent=(tl/60|0)+':'+String(tl%60).padStart(2,'0');$('hc').style.background=tl<=30?'#c4261f':'';{/* show the score as it would settle if you left now: travel-light plus every bonus already earned */const bn=(r.inv>=MIN&&r.s>0?EV.filter(e=>e.f(r)).reduce((n,e)=>n+e.b,0):0)+GEAR.filter(g=>!sv[g]).length*TLB,pj=Math.max(0,Math.round(r.s*(1+bn)));
+ $('hs').textContent=pj;$('hs').style.color=pj>=r.goal?'#7df0a3':'';$('hg').textContent=`第 ${lv} 關，目標 ${r.goal}`+(bn>0?`　含加成 +${Math.round(bn*100)}%`:'')}$('hv').textContent=gun().lv;$('hvn').textContent='音量：'+VN[gun().lv];$('bh').firstChild.nodeValue=me.want?'拿槍':'收槍';$('tF').classList.toggle('off',me.st>.04);$('bh').classList.toggle('on',!me.want);$('ha').textContent=a;$('ht').textContent=t;const i=$('heat');i.style.setProperty('--v',Math.min(100,r.heat)+'%');i.style.setProperty('--c',r.heat>65||c||r.call?'#ff5148':'#ffdc3a');$('job').textContent=(r.str?`連擊 ${r.str}，下一隻 ×${Math.min(2,1+r.str*.1).toFixed(1)}（剩 ${Math.max(0,Math.ceil(12-r.since))} 秒）`:'連擊 0')+(r.fired?`　命中率 ${Math.round(r.got/r.fired*100)}%`:'')}
 
 /* ---------- render ---------- */
 const cv=$('cv'),cx=cv.getContext('2d');
