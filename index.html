@@ -648,7 +648,7 @@ function fire(){
  me.bl=Math.min(1,me.bl+(g.au?.045:.45));
  shots.push({x0,y0,x,y,t:0,T:d/g.v});
  shot(sv.gun,g.lv,sv.hush);
- run.heat=Math.min(100,run.heat+g.lv*(g.au?.18:.7));{const E=LV[lv].echo,Q=LV[lv].eq||1;if(E&&g.lv>Q){run.heat=Math.min(100,run.heat+E*(g.lv-Q)*(g.au?.6:1));if(!run.echo){run.echo=1;say('巷子回音很大！',me.x,feet()-230,'#ffdc3a',26)}}}fx.push({ring:1,x:me.x,y:feet()-6,rg:g.rg,a:.7,vx:0,vy:0,r:0});
+ run.heat=Math.min(100,run.heat+g.lv*(g.au?.18:.7));{const E=LV[lv].echo,Q=LV[lv].eq||1;if(E&&g.lv>Q){run.heat=Math.min(100,run.heat+E*(g.lv-Q)*(g.au?.6:1));if(!run.echo){run.echo=1;say('回音很大！',me.x,feet()-230,'#ffdc3a',26)}}}fx.push({ring:1,x:me.x,y:feet()-6,rg:g.rg,a:.7,vx:0,vy:0,r:0});
  /* who hears it: inside half the range they know it was a gun, farther out they get suspicious and look */
  for(const p of ppl){if(p.st==='call'||p.st==='gone'||p.t.v===150)continue;const rg=g.rg*(p.t.h||1),q=1-gap(p)/rg;if(q<=0)continue;
   p.look=2.4;p.al=2.4;p.dir=me.x>p.x?1:-1;p.sus+=(q>.5?1:(.22+q)*(g.au?.3:1))*(sv.camo&&nearCover()?.65:1);if(p.t.cop&&!p.out)copSend(p,me.x,me.z)}
@@ -859,7 +859,7 @@ function upd(dt){
  /* residents at broken windows */
  /* a BB only knocks on the glass; whoever lives there looks out, and reports only a gun that is in plain view */
  for(const b of brk){b.t+=dt;if(b.t>.8&&b.t<6){if(exposed()){b.sus+=dt*.6*cm;danger=Math.max(danger,b.sus);if(b.sus>=1&&!b.c){b.c=1;run.holy=(run.holy||0)+1;say('樓上聖母：我看到槍了！',b.w.x+20,b.w.y-22,'#ff6a5e',26);callCops(me.x)}}else b.sus=Math.max(0,b.sus-dt*.3)}}brk=brk.filter(b=>b.t<6.4);
- if(r.heat>=100){callCops(me.x);r.heat=60}r.heat=Math.max(0,r.heat-dt*(out()?1:3));
+ if(r.heat>=100){/* too many shots heard: the nearest passer-by in view reports you; nobody around, nobody reports */const P=ppl.filter(p=>!p.t.cop&&p.st!=='gone'&&p.st!=='call'&&!p.rep&&p.x>cam-60&&p.x<cam+vw+60).sort((a,b)=>Math.abs(a.x-me.x)-Math.abs(b.x-me.x))[0];if(P&&!r.call){rat(P);r.heat=60}else r.heat=99}r.heat=Math.max(0,r.heat-dt*(out()?1:3));
  if(r.call){const o=r.call.t;r.call.t-=dt;if((o*1.6|0)!==(r.call.t*1.6|0))tone((o*1.6|0)%2?700:930,.28,'sine',.05*(1.2-r.call.t/10));
   if(r.call.t<=0){const f=r.last>W/2?-EXT-70:W+EXT+70,o={t:PPL.cop,x:f,z:.73,a:f<0?0:PI,ta:f<0?0:PI,seen:[],dir:f<0?1:-1,w:0,st:'walk',sus:0,look:0,al:0};ppl.push(o);copSend(o,r.last,r.lz);o.busy=0;r.call=null;say('警察來了！他認得你的衣服，躲到掩體後',cam+vw/2,330,'#ffdc3a',28)}}
  mus.tense=r.call||ppl.some(p=>p.t.cop)?1:0;
