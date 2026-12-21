@@ -116,7 +116,7 @@ button:disabled{opacity:.5;cursor:default}
  <div style="display:grid;gap:14px">
   <div id="maps"></div>
   <div class="row"><div id="diff" role="group" aria-label="難度"></div><button type="button" id="go" data-go="prep"></button><button type="button" id="reset">重新開始</button></div>
-  <div class="row"><button type="button" data-go="board">記分板</button><button type="button" data-go="guide">鳥類圖鑑</button><button type="button" data-go="how">玩法</button><button type="button" id="mute">音效：開</button><button type="button" id="mus">音樂：開</button><button type="button" data-go="vox">語音</button><button type="button" id="ctl"></button><button type="button" id="fs" hidden>全螢幕</button><span class="coin" id="coin"></span></div>
+  <div class="row"><button type="button" data-go="board">記分板</button><button type="button" data-go="guide">鳥類圖鑑</button><button type="button" data-go="how">玩法</button><button type="button" id="mute">音效：開</button><button type="button" id="mus">音樂：開</button><button type="button" data-go="vox">語音配音</button><button type="button" id="ctl"></button><button type="button" id="fs" hidden>全螢幕</button><span class="coin" id="coin"></span></div>
   <p class="law">情節純屬虛構。現實中未經許可獵捕野鳥違反《野生動物保育法》，外來種也不能自行射擊。</p>
  </div>
 </section>
@@ -146,7 +146,13 @@ button:disabled{opacity:.5;cursor:default}
  <p>台詞已經內建配音（主角是年輕男生的聲音）。只有配音檔載不到時，才會改用這台裝置內建的中文語音，下面可以選要用哪一個。</p>
  <div class="card"><label for="vh"><b>主角（男性青年）</b></label><div class="row"><select id="vh"></select><button type="button" id="vht">試聽</button></div></div>
  <div class="card"><label for="vo"><b>路人</b></label><div class="row"><select id="vo"></select><button type="button" id="vot">試聽</button></div></div>
- <p id="vnote"></p></section>
+ <p id="vnote"></p>
+ <h3>角色配音</h3><p>點台詞就會播放。主角說的是被檢舉時回嘴的話；路人說的是檢舉你和被 BB 彈打到時的反應。</p><div id="cast"></div></section>
+<style>#cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+#cast .card{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:start}#cast canvas{width:110px;height:150px;background:#e8f4f5;border-radius:10px}
+#cast h4{margin:0;font-size:19px}#cast .vt{font-size:13px;color:#5b7479;margin:2px 0 6px}#cast .ln{display:flex;flex-wrap:wrap;gap:6px}
+#cast .ln button{font-size:13px;padding:5px 9px;border-radius:8px;background:#eef7f8;color:var(--ink);text-align:left;font-weight:700}#cast .ln button.on{background:var(--sun)}
+#cast details summary{cursor:pointer;font-size:14px;font-weight:800;margin-top:4px}</style>
 <style>#vox select{font:inherit;font-size:17px;padding:8px 10px;border-radius:10px;border:2px solid #9cc7cc;min-width:0;flex:1 1 220px;max-width:420px;color:var(--ink)}#vox .card{display:grid;gap:8px}#vox .card b{font-size:18px}</style>
 <section id="board" class="sheet panel" hidden><header><h2>記分板</h2><button type="button" data-go="home">回主畫面</button></header>
  <p>每一輪從第一關開始，被抓、超時或放棄就結束。各關以那一輪裡的最高分計算，總分是各關加總。分數下面的「重玩 N」是那一關分數不夠又重打的次數。</p>
@@ -959,7 +965,16 @@ function board(){bdD=bdD||'all';$('bd').innerHTML=[['all','全部'],...Object.en
  $('bl2').innerHTML=head+(L.length?L.slice(0,20).map(row).join(''):empty)}
 $('awgo').onclick=()=>show('end');
 const fitMaps=()=>requestAnimationFrame(()=>document.querySelectorAll('#maps span').forEach(x=>{x.style.fontSize='';let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>x.clientWidth+1&&f>8){f-=.5;x.style.fontSize=f+'px'}}));addEventListener('resize',fitMaps);
-function voxUI(){listZH();const opt=(cur)=>ZH.length?ZH.map(v=>`<option value="${esc(v.name)}" ${v===cur?'selected':''}>${esc(v.name)}（${v.lang}${MALE.test(v.name)?'，男聲':''}）</option>`).join(''):'<option>找不到中文語音</option>';
+const CAST=[{k:'hero',n:'主角',v:'年輕男聲（Kokoro zm_yunxi）',L:()=>TRASH},{k:'phone',n:'低頭族',v:'女聲 A',L:()=>QT.concat(OUCH)},{k:'jogger',n:'慢跑的人',v:'女聲 A',L:()=>QT.concat(OUCH)},
+ {k:'dog',n:'遛狗的人',v:'女聲 A',L:()=>QT.concat(OUCH)},{k:'birder',n:'賞鳥人',v:'女聲 A',L:()=>QT.concat(OUCH)},{k:'granny',n:'阿嬤',v:'女聲 B（較慢、較成熟）',L:()=>QT.concat(OUCH)},
+ {k:'hiker',n:'登山客',v:'男聲（Kokoro zm_yunjian）',L:()=>QT.concat(OUCH)},{k:'rider',n:'外送員',v:'男聲（Kokoro zm_yunjian）',L:()=>QT.concat(OUCH)},{k:'ranger',n:'巡山員',v:'低沉男聲（Kokoro zm_yunyang），其他台詞同男聲',L:()=>['這裡禁止獵捕！'].concat(OUCH)}];
+function castUI(){const el=$('cast');if(el.dataset.ok)return;el.dataset.ok=1;
+ el.innerHTML=CAST.map((c,i)=>{const L=c.L(),b=(t,j)=>`<button type="button" data-ci="${i}" data-li="${j}">${esc(t)}</button>`;
+  return `<div class="card"><canvas width="220" height="300" id="cc${i}"></canvas><div><h4>${c.n}</h4><div class="vt">${c.v}</div><div class="ln">${L.slice(0,4).map(b).join('')}</div>${L.length>4?`<details><summary>其他 ${L.length-4} 句</summary><div class="ln">${L.slice(4).map((t,j)=>b(t,j+4)).join('')}</div></details>`:''}</div></div>`}).join('');
+ CAST.forEach((c,i)=>{const x=$('cc'+i).getContext('2d');x.save();if(c.k==='hero'){x.translate(110,285);x.scale(1.45,1.45);hero(x,0,0,0)}else{x.translate(110,290);x.scale(1.55,1.55);person(x,PPL[c.k],0,false,0,'walk')}x.restore()});
+ el.onclick=e=>{const t=e.target.closest('button[data-ci]');if(!t)return;wake();const c=CAST[+t.dataset.ci],ln=c.L()[+t.dataset.li];el.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+  speak(ln,c.k,null,()=>t.classList.remove('on'))}}
+function voxUI(){listZH();castUI();const opt=(cur)=>ZH.length?ZH.map(v=>`<option value="${esc(v.name)}" ${v===cur?'selected':''}>${esc(v.name)}（${v.lang}${MALE.test(v.name)?'，男聲':''}）</option>`).join(''):'<option>找不到中文語音</option>';
  $('vh').innerHTML=opt(heroV());$('vo').innerHTML=opt(otherV());
  $('vh').onchange=()=>{sv.vh=$('vh').value;save()};$('vo').onchange=()=>{sv.vo=$('vo').value;save()};
  $('vht').onclick=()=>{wake();try{speechSynthesis.cancel()}catch(e){}speak(pick(TRASH),'hero')};$('vot').onclick=()=>{wake();try{speechSynthesis.cancel()}catch(e){}speak(pick(QT),'phone')};
