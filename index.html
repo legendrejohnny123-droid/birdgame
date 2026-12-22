@@ -597,10 +597,10 @@ const otherV=()=>vByName(sv.vo)||ZH.find(v=>!MALE.test(v.name)&&/TW|Hant/i.test(
 const VX={hero:{p:.95,r:1.32},granny:{p:1.25,r:1.05},phone:{p:1.15,r:1.38},jogger:{p:1.05,r:1.4},dog:{p:1.1,r:1.3},birder:{p:.95,r:1.2},hiker:{p:.9,r:1.25},ranger:{p:.8,r:1.2},rider:{p:1,r:1.45}};
 const MALEPPL=['ranger','hiker','rider'];
 /* recorded lines (generated offline with BreezyVoice, Taiwanese Mandarin): hero = young man; passers-by f/g/m by kind. Falls back to the device voice. */
-const CLIP={},clipKey=(t,who)=>{let i=TRASH.indexOf(t);if(who==='hero'&&i>=0)return 'h'+String(i).padStart(2,'0');if(t==='這裡禁止獵捕！')return 'ranger';
+const CLIP={},clipKey=(t,who)=>{let i=TRASH.indexOf(t);if(who==='hero'&&i>=0)return 'h'+String(i).padStart(2,'0');i=STK.indexOf(t);if(who==='hero'&&i>=0)return 's'+i;if(t==='這裡禁止獵捕！')return 'ranger';
  const v=MALEPPL.includes(who)?'m':who==='granny'?'g':'f';i=QT.indexOf(t);if(i>=0)return 'q'+v+i;i=OUCH.indexOf(t);if(i>=0)return 'o'+v+i;return null};
 const loadClip=k=>CLIP[k]||(CLIP[k]=ac?fetch('voice/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).catch(()=>{delete CLIP[k];return null}):Promise.resolve(null));
-function preloadClips(){if(!ac)return;TRASH.forEach((_,i)=>loadClip('h'+String(i).padStart(2,'0')));for(const v of 'fgm'){QT.forEach((_,i)=>loadClip('q'+v+i));OUCH.forEach((_,i)=>loadClip('o'+v+i))}loadClip('ranger')}
+function preloadClips(){if(!ac)return;TRASH.forEach((_,i)=>loadClip('h'+String(i).padStart(2,'0')));STK.forEach((_,i)=>loadClip('s'+i));for(const v of 'fgm'){QT.forEach((_,i)=>loadClip('q'+v+i));OUCH.forEach((_,i)=>loadClip('o'+v+i))}loadClip('ranger')}
 function speak(t,who='hero',onS,onE){if(sv.mute)return;const k=clipKey(t,who);
  if(k&&ac){loadClip(k).then(buf=>{if(!buf){tts(t,who,onS,onE);return}const src=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.1;src.buffer=buf;src.connect(g).connect(ac.destination);src.onended=()=>onE&&onE();onS&&onS();src.start()});return}
  tts(t,who,onS,onE)}
@@ -675,9 +675,9 @@ function land(s){
   if(Math.random()>pk){flee(b,0);if(b.st==='wait')b.w=0;for(let i=0;i<4;i++)fx.push({x:b.x,y:b.y,vx:R(-60,60),vy:R(-90,10),a:.8,f:pick([k.b,k.w]),q:1,r:R(6)});
    say(pick(['打中了，但沒事','太遠，彈開了','只掉幾根毛']),b.x,b.y-34,'#d9e6e8',24);tone(330,.08,'triangle',.08);hit[1]=null}}
  if(hit&&hit[1]){const b=hit[1],k=b.b;b.st='fall';b.vy=-120;b.vr=R(-7,7);b.r=0;(run.log=run.log||{})[k.id]=(run.log[k.id]||0)+1;sv.hit[k.id]=(sv.hit[k.id]||0)+1;
-  for(let i=0;i<12;i++)fx.push({x:b.x,y:b.y,vx:R(-120,120),vy:R(-150,40),a:1,f:pick([k.b,k.w,k.y]),q:1,r:R(6)});
+  for(let i=0;i<24;i++)fx.push({x:b.x+R(-8,8),y:b.y+R(-8,8),vx:R(-170,170),vy:R(-230,-20),a:1.7+R(.6),f:pick([k.b,k.w,k.y,k.b]),q:2,r:R(6),ph:R(6),sz:R(.8,1.5)});fx.push({ring:1,x:b.x,y:b.y,rg:26,a:.5,vx:0,vy:0,r:0,puff:1});
   let p=k.p;
-  if(k.k==='inv'){run.inv++;const m=Math.min(2,1+run.str*.1);run.str++;run.since=0;p=Math.round(p*m);say(`${k.n} +${p}`+(m>1?`　×${m.toFixed(1)}`:''),b.x,b.y-34,'#ffdc3a',28);tone(660,.1,'triangle',.12);setTimeout(()=>tone(990,.14,'triangle',.12),80)}
+  if(k.k==='inv'){run.inv++;const m=Math.min(2,1+run.str*.1);run.str++;run.since=0;if([3,5,8,12,16].includes(run.str)&&!TK){if(!stk.length)stk=STK.slice().sort(()=>Math.random()-.5);const ln=stk.pop();setTimeout(()=>{if(mode==='play'&&!TK)talk(ln)},350)}p=Math.round(p*m);say(`${k.n} +${p}`+(m>1?`　×${m.toFixed(1)}`:''),b.x,b.y-34,'#ffdc3a',28);tone(660,.1,'triangle',.12);setTimeout(()=>tone(990,.14,'triangle',.12),80)}
   else if(k.k==='com'){run.com++;run.str=0;say(`${k.n} +${p}`,b.x,b.y-34,'#fff',24);tone(520,.1,'triangle',.1)}
   else{run.pro++;run.str=0;run.heat+=20;shake=1;say(`保育類！${k.n} ${p}`,b.x,b.y-34,'#ff6a5e',32);tone(200,.4,'sawtooth',.1,70)}
   run.s+=p}
@@ -691,6 +691,7 @@ function land(s){
 const QT=['鳥鳥那麼可愛，怎麼可以打鳥鳥！','外來種也是一條命！','我要發限時動態公審你！','你有沒有同理心！','我已經在社團發文了！','你小時候一定沒養過小雞！'];
 function rat(p){p.rep=1;p.kind=Object.keys(PPL).find(k=>PPL[k]===p.t)||'phone';p.st='call';p.tm=3.2;p.sx=me.x;p.look=0;p.dir=me.x>p.x?1:-1;run.holy=(run.holy||0)+1;const g=p.t===PPL.ranger,ln=g?'這裡禁止獵捕！':pick(QT);say(ln,p.x,380,g?'#fff':'#ffb3e0',26);speak(ln,p.kind);tone(880,.12,'square',.05);if(!g)setTimeout(()=>tone(1320,.5,'sine',.07),120)}
 /* what the player shouts back when someone reports him: shuffled, no repeats until all ten are used */
+const STK=['打爆鳥鳥超爽Der！','手感來了，擋都擋不住！','外來種給我排隊站好！','一槍一隻，不用謝！','這就是專業的啦！','今天是八哥的末日！','還有誰？還有誰！','神射手就是我啦！','鳥仔快逃啊，哈哈哈！','連發連中，爽到不行！'];let stk=[];
 const OUCH=['哎唷！你還敢打我！','痛死了！警察快來！','救命啊！他瘋了！','我要告你！我錄下來了！','打人喔！大家快來看！','你完蛋了，我再打一次電話！'];
 const TRASH=['美國人都能打獵，台灣就只會檢舉，難怪落後！','釣魚的你不抓，魚就不是命喔？','你吃雞排的時候怎麼不哭？','我打的是外來種，我是在幫生態加班好嗎！',
  '你家貓一天抓三隻鳥，你怎麼不去報警抓牠？','蚊子你都拍死了，還敢說我？雙標欸！','八哥搶本土鳥的窩，你怎麼不去檢舉牠？','政府自己也在移除聖䴉，我只是不用領薪水！',
@@ -864,7 +865,7 @@ function upd(dt){
   if(r.call.t<=0){const f=r.last>W/2?-EXT-70:W+EXT+70,o={t:PPL.cop,x:f,z:.73,a:f<0?0:PI,ta:f<0?0:PI,seen:[],dir:f<0?1:-1,w:0,st:'walk',sus:0,look:0,al:0};ppl.push(o);copSend(o,r.last,r.lz);o.busy=0;r.call=null;say('警察來了！他認得你的衣服，躲到掩體後',cam+vw/2,330,'#ffdc3a',28)}}
  mus.tense=r.call||ppl.some(p=>p.t.cop)?1:0;
  r.dg=danger;hud()}
-function upFx(dt){for(const f of fx){if(f.ring){f.a-=dt*1.6;continue}f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.q?110:320)*dt;f.vx*=1-dt*1.4;f.a-=dt*.8;f.r+=dt*4}fx=fx.filter(f=>f.a>0);for(const m of msg){m.a-=dt;m.y-=dt*24}msg=msg.filter(m=>m.a>0);if(TK){if(!TK.speaking)TK.a-=dt;if(TK.a<=0)TK=null}shake=Math.max(0,shake-dt*3)}
+function upFx(dt){for(const f of fx){if(f.ring){f.a-=dt*(f.puff?2.2:1.6);continue}if(f.q===2){f.ph+=dt*5;f.vx*=1-dt*2.2;f.vy=Math.min(f.vy+150*dt,55);f.x+=(f.vx+Math.sin(f.ph)*38)*dt;f.y+=f.vy*dt;f.r=Math.sin(f.ph)*.9;f.a-=dt*.75;continue}f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.q?110:320)*dt;f.vx*=1-dt*1.4;f.a-=dt*.8;f.r+=dt*4}fx=fx.filter(f=>f.a>0);for(const m of msg){m.a-=dt;m.y-=dt*24}msg=msg.filter(m=>m.a>0);if(TK){if(!TK.speaking)TK.a-=dt;if(TK.a<=0)TK=null}shake=Math.max(0,shake-dt*3)}
 
 let hk='';
 function hud(){const r=run,c=ppl.some(p=>p.t.cop),t=r.call?`聖母報警，${Math.ceil(r.call.t)} 秒後到`:c?(me.dk>.5?'躲著，警察搜索中':'警察認得你的衣服'):me.want?(sv.camo&&!nearCover()?'穿迷彩在路上很顯眼':'收槍中，路人不在意'):r.dg>.05?'被聖母盯上':'警戒',a=me.rl>0?'換彈':me.ammo,k=[r.s,a,t,r.heat|0,r.str,r.got,r.fired,Math.ceil(12-r.since),r.cop,gun().lv,me.want,Math.ceil(TL-time)].join();if(k===hk)return;hk=k;
@@ -890,14 +891,14 @@ function world(c){
   if(t){const bad=pc&&!(k&&me.dk>.5&&pc.tg.k!==k),ok=pc?!bad:me.want&&time>=9||!me.want&&k&&!t.startsWith('有人要'),y=feet()-(me.dk<.5?224:168)*psc();c.font='900 17px "Noto Sans TC","Microsoft JhengHei",sans-serif';const w=c.measureText(t).width+26,x=clamp(me.x,w/2+4,W-w/2-4);rr(c,x-w/2,y-16,w,32,16,ok?'#2f9d58':me.want&&!bad?'#ffdc3a':'#e2322b');c.fillStyle=ok||bad||!me.want?'#fff':'#0d2a31';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+1)}}
  if(mode==='play'&&me.st>.04&&me.st<.97){const y=feet()-196*psc();bar(c,me.x,y,me.want?me.st:1-me.st,'#8fe3ff')}
  if(play&&me.exit>0)bar(c,clamp(me.x,50,W-50),500,me.exit/.9,'#58d68d');
- for(const f of fx){c.globalAlpha=Math.max(0,f.a);if(f.ring){const u=1-f.a/.7;c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();c.ellipse(f.x,f.y,Math.max(1,f.rg*u),Math.max(1,f.rg*u/2),0,0,TAU);c.stroke()}else if(f.q){c.save();c.translate(f.x,f.y);c.rotate(f.r);el(c,0,0,8,2.6,f.f);c.restore()}else el(c,f.x,f.y,3,3,f.f)}c.globalAlpha=1;
+ for(const f of fx){c.globalAlpha=Math.max(0,f.a);if(f.puff){const u=1-f.a/.5;el(c,f.x,f.y,12+u*34,12+u*30,'#ffffff70')}else if(f.ring){const u=1-f.a/.7;c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();c.ellipse(f.x,f.y,Math.max(1,f.rg*u),Math.max(1,f.rg*u/2),0,0,TAU);c.stroke()}else if(f.q===2){c.save();c.translate(f.x,f.y);c.rotate(f.r);c.scale(f.sz,f.sz);el(c,0,0,11,3.6,f.f);c.strokeStyle='#ffffff99';c.lineWidth=1;c.beginPath();c.moveTo(-12,0);c.lineTo(11,0);c.stroke();c.restore()}else if(f.q){c.save();c.translate(f.x,f.y);c.rotate(f.r);el(c,0,0,8,2.6,f.f);c.restore()}else el(c,f.x,f.y,3,3,f.f)}c.globalAlpha=1;
  if(run&&(run.call||ppl.some(p=>p.t.cop))&&mode==='play'&&!calm){const u=Math.sin(time*7);c.fillStyle=u>0?'#ff2b1d14':'#1d5bff18';c.fillRect(-EXT,0,W+2*EXT,H)}}
 const bar=(c,x,y,v,f)=>{rr(c,x-30,y-6,60,12,6,'#0d2a31');rr(c,x-27,y-3,54*clamp(v,.05,1),6,3,f||(v>.6?'#ff5148':'#ffdc3a'))};
 function walker(c,p){const k=p.z===undefined?1:(1-p.z*.32)*1.28,Y=py(p),y=Y-166*k,ht=p.hurtT!=null?time-p.hurtT:9;c.save();c.translate(p.x+(ht<1.2?Math.sin(ht*60)*3:0),Y-(ht<1.2?Math.abs(Math.sin(ht*9))*18*(1.2-ht):0));c.scale(p.dir*k,k);person(c,p.t,p.w,p.st==='walk'&&p.look<=0,0,p.st);c.restore();
  if(p.st==='call'){bar(c,p.x,y-8,1-p.tm/3.2,'#ff5148');const g=p.t===PPL.ranger;if(!g){c.strokeStyle='#ffe14d';c.lineWidth=5;c.beginPath();c.ellipse(p.x,Y-160*k,21,6,0,0,TAU);c.stroke()}tx(c,g?'巡山員通報中':'聖母報警中',p.x,y-30,19,g?'#fff':'#ffb3e0')}else if(p.sus>.02)bar(c,p.x,y-8,p.sus);else if(p.al>0)tx(c,'？',p.x,y-12,32,'#ffdc3a')}
 /* cover and player, sorted by depth; the walkers are drawn between the two passes */
 function layer(c,a,b){const q=LV[lv].cov.map(k=>[712-150*k[2],k]);q.push([feet()-12,0]);for(const p of ppl)if(p.z!==undefined)q.push([py(p)+1,p]);
- q.filter(k=>k[0]>=a&&k[0]<b).sort((x,y)=>x[0]-y[0]).forEach(([y,k])=>{if(k&&k.t){walker(c,k);return}if(!k){const n=me.dk>.02&&nearCover();c.save();if(n){c.beginPath();c.rect(me.x-400,0,800,711-150*n[2]);c.clip()}player(c);c.restore();return}const z=1-k[2]*.32;c.save();c.translate(k[0],y);c.scale(z,z);cover(c,k[1]);c.restore()})}
+ q.filter(k=>k[0]>=a&&k[0]<b).sort((x,y)=>x[0]-y[0]).forEach(([y,k])=>{if(k&&k.t){walker(c,k);return}if(!k){const n=me.dk>.02&&nearCover();c.save();if(n){c.beginPath();c.rect(me.x-400,0,800,711-150*n[2]);c.clip()}player(c);c.restore();return}const z=1-k[2]*.32;c.save();if(birds.some(b=>b.st!=='gone'&&Math.abs(b.x-k[0])<105*z&&b.y>y-175*z&&b.y<y+10))c.globalAlpha=.35;c.translate(k[0],y);c.scale(z,z);cover(c,k[1]);c.restore()})}
 function player(c){
  const z=psc(),y=feet()+me.dk*56*psc(),ax=aim.x+cam,L=ax<me.x?-1:1,b=Math.sin(me.walk)*4;c.save();el(c,me.x,feet()-2,34*z,7*z,'#0004');c.translate(me.x,y+Math.abs(b)*.6);c.scale(z,z);
  ln(c,'#2c3d55',21,-12,-70,-13-b*2,0);ln(c,'#2c3d55',21,12,-70,13+b*2,0);
@@ -966,7 +967,7 @@ function board(){bdD=bdD||'all';$('bd').innerHTML=[['all','全部'],...Object.en
  $('bl2').innerHTML=head+(L.length?L.slice(0,20).map(row).join(''):empty)}
 $('awgo').onclick=()=>show('end');
 const fitMaps=()=>requestAnimationFrame(()=>document.querySelectorAll('#maps span').forEach(x=>{x.style.fontSize='';let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>x.clientWidth+1&&f>8){f-=.5;x.style.fontSize=f+'px'}}));addEventListener('resize',fitMaps);
-const CAST=[{k:'hero',n:'主角',v:'台灣口音年輕男聲',L:()=>TRASH},{k:'phone',n:'低頭族',v:'台灣口音女聲',L:()=>QT.concat(OUCH)},{k:'jogger',n:'慢跑的人',v:'台灣口音女聲',L:()=>QT.concat(OUCH)},
+const CAST=[{k:'hero',n:'主角',v:'台灣口音年輕男聲',L:()=>STK.concat(TRASH)},{k:'phone',n:'低頭族',v:'台灣口音女聲',L:()=>QT.concat(OUCH)},{k:'jogger',n:'慢跑的人',v:'台灣口音女聲',L:()=>QT.concat(OUCH)},
  {k:'dog',n:'遛狗的人',v:'台灣口音女聲',L:()=>QT.concat(OUCH)},{k:'birder',n:'賞鳥人',v:'台灣口音女聲',L:()=>QT.concat(OUCH)},{k:'granny',n:'阿嬤',v:'台灣口音女聲（較慢、較成熟）',L:()=>QT.concat(OUCH)},
  {k:'hiker',n:'登山客',v:'台灣口音男聲',L:()=>QT.concat(OUCH)},{k:'rider',n:'外送員',v:'台灣口音男聲',L:()=>QT.concat(OUCH)},{k:'ranger',n:'巡山員',v:'台灣口音低沉男聲（其他台詞同男聲）',L:()=>['這裡禁止獵捕！'].concat(OUCH)}];
 function castUI(){const el=$('cast');if(el.dataset.ok)return;el.dataset.ok=1;
