@@ -600,7 +600,10 @@ const MALEPPL=['ranger','hiker','rider'];
 const CLIP={},clipKey=(t,who)=>{let i=TRASH.indexOf(t);if(who==='hero'&&i>=0)return 'h'+String(i).padStart(2,'0');i=STK.indexOf(t);if(who==='hero'&&i>=0)return 's'+i;if(t==='這裡禁止獵捕！')return 'ranger';
  const v=MALEPPL.includes(who)?'m':who==='granny'?'g':'f';i=QT.indexOf(t);if(i>=0)return 'q'+v+i;i=OUCH.indexOf(t);if(i>=0)return 'o'+v+i;return null};
 const loadClip=k=>CLIP[k]||(CLIP[k]=ac?fetch('voice/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).catch(()=>{delete CLIP[k];return null}):Promise.resolve(null));
-function preloadClips(){if(!ac)return;TRASH.forEach((_,i)=>loadClip('h'+String(i).padStart(2,'0')));STK.forEach((_,i)=>loadClip('s'+i));for(const v of 'fgm'){QT.forEach((_,i)=>loadClip('q'+v+i));OUCH.forEach((_,i)=>loadClip('o'+v+i))}loadClip('ranger')}
+/* bird-hit sounds: real recordings of flesh impacts (Freesound, CC0: jawbutch #344409, DSPena #241950), cut and pitched up for a small bird */
+const SFX={},loadSfx=k=>SFX[k]||(SFX[k]=ac?fetch('sfx/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).catch(()=>{delete SFX[k];return null}):Promise.resolve(null));
+function thwack(kill,dd){if(sv.mute||!ac)return false;const k='hit'+(kill?'B':'A')+(Math.random()*3|0);loadSfx(k).then(buf=>{if(!buf){tone(kill?180:330,.06,'triangle',.1,90);return}const src=ac.createBufferSource(),g=ac.createGain();src.buffer=buf;src.playbackRate.value=.92+Math.random()*.18;g.gain.value=(kill?1.3:.8)*clamp(1.15-(dd||0)/1400,.45,1.1);src.connect(g).connect(ac.destination);src.start()});return true}
+function preloadClips(){if(!ac)return;for(const a of 'AB')for(let i=0;i<3;i++)loadSfx('hit'+a+i);TRASH.forEach((_,i)=>loadClip('h'+String(i).padStart(2,'0')));STK.forEach((_,i)=>loadClip('s'+i));for(const v of 'fgm'){QT.forEach((_,i)=>loadClip('q'+v+i));OUCH.forEach((_,i)=>loadClip('o'+v+i))}loadClip('ranger')}
 function speak(t,who='hero',onS,onE){if(sv.mute)return;const k=clipKey(t,who);
  if(k&&ac){loadClip(k).then(buf=>{if(!buf){tts(t,who,onS,onE);return}const src=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.1;src.buffer=buf;src.connect(g).connect(ac.destination);src.onended=()=>onE&&onE();onS&&onS();src.start()});return}
  tts(t,who,onS,onE)}
@@ -673,12 +676,12 @@ function land(s){
  run.fired++;if(hit)run.got++;
  if(hit){const b=hit[1],k=b.b,dd=Math.hypot(s.x-s.x0,s.y-s.y0),kr=g.kr/Math.sqrt(k.s),pk=killP(dd,k);
   if(Math.random()>pk){flee(b,0);if(b.st==='wait')b.w=0;for(let i=0;i<4;i++)fx.push({x:b.x,y:b.y,vx:R(-60,60),vy:R(-90,10),a:.8,f:pick([k.b,k.w]),q:1,r:R(6)});
-   say(pick(['打中了，但沒事','太遠，彈開了','只掉幾根毛']),b.x,b.y-34,'#d9e6e8',24);tone(330,.08,'triangle',.08);hit[1]=null}}
- if(hit&&hit[1]){const b=hit[1],k=b.b;b.st='fall';b.vy=-120;b.vr=R(-7,7);b.r=0;(run.log=run.log||{})[k.id]=(run.log[k.id]||0)+1;sv.hit[k.id]=(sv.hit[k.id]||0)+1;
+   say(pick(['打中了，但沒事','太遠，彈開了','只掉幾根毛']),b.x,b.y-34,'#d9e6e8',24);thwack(false,dd);hit[1]=null}}
+ if(hit&&hit[1]){const b=hit[1],k=b.b;b.st='fall';thwack(true,Math.hypot(s.x-s.x0,s.y-s.y0));b.vy=-120;b.vr=R(-7,7);b.r=0;(run.log=run.log||{})[k.id]=(run.log[k.id]||0)+1;sv.hit[k.id]=(sv.hit[k.id]||0)+1;
   for(let i=0;i<24;i++)fx.push({x:b.x+R(-8,8),y:b.y+R(-8,8),vx:R(-170,170),vy:R(-230,-20),a:1.7+R(.6),f:pick([k.b,k.w,k.y,k.b]),q:2,r:R(6),ph:R(6),sz:R(.8,1.5)});fx.push({ring:1,x:b.x,y:b.y,rg:26,a:.5,vx:0,vy:0,r:0,puff:1});
   let p=k.p;
-  if(k.k==='inv'){run.inv++;const m=Math.min(2,1+run.str*.1);run.str++;run.since=0;if([3,5,8,12,16].includes(run.str)&&!TK){if(!stk.length)stk=STK.slice().sort(()=>Math.random()-.5);const ln=stk.pop();setTimeout(()=>{if(mode==='play'&&!TK)talk(ln)},350)}p=Math.round(p*m);say(`${k.n} +${p}`+(m>1?`　×${m.toFixed(1)}`:''),b.x,b.y-34,'#ffdc3a',28);tone(660,.1,'triangle',.12);setTimeout(()=>tone(990,.14,'triangle',.12),80)}
-  else if(k.k==='com'){run.com++;run.str=0;say(`${k.n} +${p}`,b.x,b.y-34,'#fff',24);tone(520,.1,'triangle',.1)}
+  if(k.k==='inv'){run.inv++;const m=Math.min(2,1+run.str*.1);run.str++;run.since=0;if([3,5,8,12,16].includes(run.str)&&!TK){if(!stk.length)stk=STK.slice().sort(()=>Math.random()-.5);const ln=stk.pop();setTimeout(()=>{if(mode==='play'&&!TK)talk(ln)},350)}p=Math.round(p*m);say(`${k.n} +${p}`+(m>1?`　×${m.toFixed(1)}`:''),b.x,b.y-34,'#ffdc3a',28);setTimeout(()=>tone(660,.08,'triangle',.07),150);setTimeout(()=>tone(990,.12,'triangle',.07),230)}
+  else if(k.k==='com'){run.com++;run.str=0;say(`${k.n} +${p}`,b.x,b.y-34,'#fff',24);setTimeout(()=>tone(520,.08,'triangle',.06),150)}
   else{run.pro++;run.str=0;run.heat+=20;shake=1;say(`保育類！${k.n} ${p}`,b.x,b.y-34,'#ff6a5e',32);tone(200,.4,'sawtooth',.1,70)}
   run.s+=p}
  else{const w=LV[lv].win&&LV[lv].win.find(w=>!w.bk&&s.x>w.x&&s.x<w.x+w.w&&s.y>w.y&&s.y<w.y+w.h);
