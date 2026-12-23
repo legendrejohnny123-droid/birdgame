@@ -646,11 +646,16 @@ const SKIN=[
  mid(c,X,q){for(let x=-EXT+60;x<W+EXT;x+=230)palm(c,X+x,560,230+q()*40,q);c.strokeStyle='#3a2a20';c.lineWidth=1.5;c.beginPath();for(let x=-EXT;x<=W+EXT;x+=10)c.lineTo(X+x,240+Math.sin(x/90)*14);c.stroke();for(let x=-EXT;x<W+EXT;x+=30)el(c,X+x,246+Math.sin(x/90)*14,4,4,['#ffe14a','#ff6ab0','#6ae0ff'][((x/30)|0)%3])},
  front(c,X,q){c.fillStyle=gr(c,633,H,'#d8c29a','#c4ac82');c.fillRect(X-EXT-20,633,W+2*EXT+40,90);for(let i=0;i<300;i++)el(c,X-EXT+q()*(W+2*EXT),640+q()*80,1.2,1,'#a8906a')},
  ck:['surf','stall','surf','box','scooter','stall','surf','vend']},
-/* 15 日越潭: layered blue mountains, the lake, the pagoda on the ridge, boats */
+/* 15 日越潭: sunrise over layered mountains, the lake right up to the path, the pier gate, the pagoda, a wooden boardwalk */
 {G:['#2b6150','#3a7a5f','#62a07a'],G2:['#3a7a5f','#62a07a','#9ccf8a'],
- far(c,X,q){SKY(c,X,['#a9c8dc','#d6e6ee','#f6f6ee']);ridge(c,X,300,36,'#8fa9bd',1);ridge(c,X,340,26,'#6f8fa6',2.3);ridge(c,X,380,18,'#567a8f',4);const x=X+1040;for(let i=0;i<9;i++){const w=26-i*2.2;rr(c,x-w/2,330-i*16,w,14,1,'#f2ead8');po(c,'#b04a3a',x-w/2-6,330-i*16,x+w/2+6,330-i*16,x,322-i*16)}
-  water(c,X,400,450,'#a3c9d6','#7fb0c2');el(c,X+620,404,40,8,'#4f7a5a')},
- mid(c,X,q){water(c,X,446,552,'#8fbfd0','#5b97ad');for(const [x,f] of [[220,'#f2f2f2'],[760,'#ffdc3a']]){po(c,f,X+x-60,500,X+x+60,500,X+x+48,516,X+x-48,516);rr(c,X+x-30,484,60,16,3,'#2f6fb0')}mist(c,X,470,.3)},
+ far(c,X,q){SKY(c,X,['#6d5a9a','#e88aa0','#ffd3a0'],470);el(c,X+300,330,60,60,'#fff0c8');for(let i=0;i<5;i++)el(c,X+300,330,80+i*30,80+i*30,'#fff2d01a');ridge(c,X,290,40,'#8a7aa8',1);ridge(c,X,330,30,'#6f6a99',2.3);ridge(c,X,372,20,'#4f5a82',4);
+  const x=X+1040;for(let i=0;i<9;i++){const w=26-i*2.2;rr(c,x-w/2,330-i*16,w,14,1,'#f2ead8');po(c,'#b04a3a',x-w/2-6,330-i*16,x+w/2+6,330-i*16,x,322-i*16)}},
+ mid(c,X,q){water(c,X,392,560,'#e8a6b0','#4f6f9a');for(let i=0;i<12;i++)ln(c,'#fff0c8aa',3,X+300-60+i*10,400+i*12,X+300+60-i*8,400+i*12);el(c,X+620,402,48,9,'#2f4f45');blob(c,X+620,392,18,['#2f5f48','#3f7a5a'],q);
+  for(const [x,f] of [[180,'#f2f2f2'],[880,'#ffdc3a'],[1180,'#e2322b']]){po(c,f,X+x-60,470,X+x+60,470,X+x+48,486,X+x-48,486);rr(c,X+x-30,454,60,16,3,'#2f6fb0');ln(c,'#ffffff88',2,X+x+60,480,X+x+130,482)}
+  rr(c,X+480,540,500,16,2,'#8a6236');for(let k=0;k<12;k++)rr(c,X+490+k*42,556,6,10,1,'#5a3e22')},
+ pav(c,X,q){const P=X+688;rr(c,P-200,548,400,14,2,'#8a6236');for(let k=0;k<10;k++)rr(c,P-196+k*44,560,6,12,1,'#5a3e22');for(const dx of [-72,72]){rr(c,P+dx-9,320,18,232,2,'#7a2a20');rr(c,P+dx-13,540,26,10,2,'#3a2a20')}rr(c,P-80,330,160,14,2,'#7a2a20');rr(c,P-60,350,120,34,3,'#1f3a30');tx(c,'水社碼頭',P,367,18,'#ffd96a');
+  c.fillStyle='#2f5a48';c.beginPath();c.moveTo(P-132,306);c.quadraticCurveTo(P-48,312,P,226);c.quadraticCurveTo(P+48,312,P+132,306);c.quadraticCurveTo(P+102,326,P+82,326);c.lineTo(P-82,326);c.quadraticCurveTo(P-102,326,P-132,306);c.fill();for(let i=-5;i<=5;i++)ln(c,'#1f4034',2,P+i*20,322,P+i*6,240+Math.abs(i)*12);el(c,P,224,8,8,'#d9a43a');for(const s of [-1,1])ln(c,'#d9a43a',4,P+s*132,306,P+s*144,292)},
+ lamp(c,X,q){for(const x of LAMP){rr(c,x-5,272,10,290,2,'#6a4a2a');ln(c,'#6a4a2a',4,x,276,x+16,268);lantern(c,x,288,1.2,'#f2e6c8')}},
  ck:['rock','boat','bush','rock','rock','bush','boat','bench']},
 /* 16 泰魯閣: marble gorge walls, turquoise river, a red bridge and a cliff shrine */
 {G:['#2b5a44','#3d7356','#6a9a6c'],
@@ -704,9 +709,9 @@ function scene(id,part,si){
   for(const [x,y] of STONE){el(c,x,y+31,32,11,'#7d8a86');el(c,x-4,y+28,25,7,'#adb9b2')}
   hk('mid');
   for(let i=0;i<60;i++){const x=(i%2?2770:3560)+q()*130,y=478+q()*62;ln(c,i%3?'#7c9a3f':'#b09a52',3,x,y,x+q()*14-7,y-60-q()*40);el(c,x+q()*8-4,y-74-q()*24,3.4,10,'#8a5f34')}
-  const X=1280;rr(c,X+598,448,180,16,2,'#d8ccb2');for(const x of [616,662,708,754])rr(c,X+x-6,318,12,132,2,'#c8382f');rr(c,X+606,318,164,12,2,'#2d7a55');
-  c.fillStyle='#d9822b';c.beginPath();c.moveTo(X+556,306);c.quadraticCurveTo(X+640,312,X+688,226);c.quadraticCurveTo(X+736,312,X+820,306);c.quadraticCurveTo(X+790,330,X+770,330);c.lineTo(X+606,330);c.quadraticCurveTo(X+586,330,X+556,306);c.fill();for(let i=-5;i<6;i++)ln(c,'#b0621b',2,X+688+i*3,250,X+688+i*17,326);el(c,X+688,226,9,9,'#f2c230');
-  for(const x of LAMP){rr(c,x-4,272,8,290,2,'#3b4a50');rr(c,x-22,266,44,10,3,'#3b4a50');el(c,x,284,15,13,'#fff3bd')}
+  if(S.pav)hk('pav');else{  const X=1280;rr(c,X+598,448,180,16,2,'#d8ccb2');for(const x of [616,662,708,754])rr(c,X+x-6,318,12,132,2,'#c8382f');rr(c,X+606,318,164,12,2,'#2d7a55');
+  c.fillStyle='#d9822b';c.beginPath();c.moveTo(X+556,306);c.quadraticCurveTo(X+640,312,X+688,226);c.quadraticCurveTo(X+736,312,X+820,306);c.quadraticCurveTo(X+790,330,X+770,330);c.lineTo(X+606,330);c.quadraticCurveTo(X+586,330,X+556,306);c.fill();for(let i=-5;i<6;i++)ln(c,'#b0621b',2,X+688+i*3,250,X+688+i*17,326);el(c,X+688,226,9,9,'#f2c230');}
+  if(S.lamp)hk('lamp');else{  for(const x of LAMP){rr(c,x-4,272,8,290,2,'#3b4a50');rr(c,x-22,266,44,10,3,'#3b4a50');el(c,x,284,15,13,'#fff3bd')}}
   for(const [x,t,m] of TREES.park){if(t==='C'){blob(c,x-5,150,175,G,q);ln(c,'#6b4c36',52,x-4,560,x+4,300);ln(c,'#8a6547',14,x-16,560,x-8,300);bark(x-2,46,300,552);for(let i=0;i<14;i++)ln(c,'#8a6547',2,x-120+i*20,270+i%3*14,x-119+i*20,330+q()*60)}else{blob(c,x+4,262,96,G,q);ln(c,'#6b4c36',26,x,560,x-3,330);bark(x-2,22,340,552)}limbs(x,t,m,'#6b4c36','#8a6547',G2)}
   /* benches by the pavilion */
   for(const x of [1300,1680,2330,2460]){rr(c,x-42,528,84,7,2,'#a8683a');rr(c,x-42,512,84,6,2,'#a8683a');rr(c,x-34,534,6,24,1,'#3b4a50');rr(c,x+28,534,6,24,1,'#3b4a50')}
