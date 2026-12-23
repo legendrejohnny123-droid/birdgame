@@ -513,6 +513,35 @@ const reeds=(c,x0,x1,y,q,f='#8a9a4a')=>{for(let x=x0;x<x1;x+=5){const h=30+q()*5
 const water=(c,X,y0,y1,a,b)=>{c.fillStyle=gr(c,y0,y1,a,b);c.fillRect(X-EXT-20,y0,W+2*EXT+40,y1-y0);for(let i=0;i<40;i++){const x=X-EXT+((i*137)%(W+2*EXT)),y=y0+8+((i*53)%Math.max(8,y1-y0-12));ln(c,'#ffffff66',2,x,y,x+30+(i%3)*14,y)}};
 const STK2={};
 
+/* city facades per stage: same building outlines and the same windows (residents look out of them), only the look changes */
+const TANKX=[352,905,1660,2290],nearTank=(a,b)=>TANKX.some(t=>t>a-40&&t<b+40);
+const vsign=(c,x,y,t,f,fg='#fff',glow)=>{const h=t.length*26+16;if(glow){c.shadowColor=f;c.shadowBlur=14}rr(c,x-15,y,30,h,4,f);c.shadowBlur=0;[...t].forEach((ch,i)=>tx(c,ch,x,y+20+i*26,20,fg))};
+const FAC={
+yonghe(c){const T=['#d9d2c3','#c9c2b0','#bfc6c2','#e0d6c8','#cfc4b4'];BL.forEach(([x,w,y],i)=>{const f=T[i%5];c.fillStyle=f;c.fillRect(x,y,w,360);for(let yy=y;yy<y+360;yy+=8)ln(c,dk(f,.06),1,x,yy,x+w,yy);for(let xx=x;xx<x+w;xx+=8)ln(c,dk(f,.04),1,xx,y,xx,y+360);c.fillStyle='#0000001a';c.fillRect(x+w-12,y,12,360);for(let j=0;j<7;j++)rr(c,x,y+16+j*62,w,6,1,'#a9a293');
+  if(!nearTank(x,x+w)&&w>140){po(c,'#4f7fa8',x+10,y,x+w*.5,y-34,x+w-10,y);rr(c,x+16,y-6,w-32,6,1,'#3d6a90');for(let k=x+20;k<x+w-20;k+=12)ln(c,'#6a9cc4',2,k,y-4,k+4,y-26)}});
+ for(const w of WIN){c.fillStyle=w.lit?'#ffe3a0':'#5b7480';c.fillRect(w.x,w.y,w.w,w.h);ln(c,'#c9ced0',2,w.x+w.w/2,w.y,w.x+w.w/2,w.y+w.h);rr(c,w.x-7,w.y-7,w.w+14,w.h+16,2,'#00000000');c.strokeStyle='#4d6b5a';c.lineWidth=3;c.strokeRect(w.x-7,w.y-7,w.w+14,w.h+16);for(let i=1;i<5;i++)ln(c,'#4d6b5a',2,w.x-7+i*(w.w+14)/5,w.y-7,w.x-7+i*(w.w+14)/5,w.y+w.h+9);ln(c,'#4d6b5a',2,w.x-7,w.y+w.h/2,w.x+w.w+7,w.y+w.h/2)}
+ [[150,250,'早餐','#e2322b'],[560,250,'機車行','#1a7fb5'],[1020,250,'自助餐','#f08a24'],[1330,250,'美髮','#8a3fa0'],[1790,260,'雜貨','#2f9d58'],[2180,250,'診所','#1a7fb5']].forEach(([x,y,t,f])=>vsign(c,x,y,t,f))},
+yongheShop(c){c.fillStyle='#8a8378';c.fillRect(0,452,2560,112);c.fillRect(3640,452,200,112);for(let i=0;i<27;i++){const x=i*146;if(x>2440&&x<3600)continue;rr(c,x-6,452,16,112,1,'#b8b0a2');const k=i%4;if(k===0){rr(c,x+16,470,116,94,1,'#cfd3d4');for(let j=0;j<9;j++)rr(c,x+18,474+j*10,112,5,1,'#aeb3b5')}else if(k===1){rr(c,x+16,470,116,94,1,'#fff4dc');rr(c,x+22,476,104,22,2,'#e2322b');tx(c,'早餐 蛋餅',x+74,487,13,'#fff');rr(c,x+26,510,60,40,2,'#c99a5b')}else if(k===2){rr(c,x+16,470,116,94,1,'#3d3a36');el(c,x+50,548,14,14,'#1b1f22');el(c,x+100,548,14,14,'#1b1f22');po(c,'#2f6fb0',x+40,540,x+60,516,x+96,516,x+110,540)}else{rr(c,x+16,470,116,94,1,'#e8e2d2');rr(c,x+30,490,40,60,2,'#7a5a3a');rr(c,x+80,490,40,40,2,'#9fd0e0')}}},
+huashan(c){BL.forEach(([x,w,y],i)=>{const f=['#a8553f','#9c4c38','#b35e46'][i%3];c.fillStyle=f;c.fillRect(x,y,w,360);for(let r=0,yy=y;yy<y+360;yy+=9,r++){ln(c,dk(f,.25),1.2,x,yy,x+w,yy);for(let xx=x+(r%2?10:0);xx<x+w;xx+=20)ln(c,dk(f,.25),1.2,xx,yy,xx,yy+9)}rr(c,x,y,10,360,1,'#e8dfcf');rr(c,x+w-10,y,10,360,1,'#e8dfcf');rr(c,x,y-8,w,10,1,'#e8dfcf');
+  if(!nearTank(x,x+w))for(let k=x;k<x+w-40;k+=46)po(c,'#5d3a30',k,y-6,k+46,y-6,k+46,y-36);blob(c,x+w*.3,y+300,40,['#2f6b3a','#4f8f45'],seed(i+3))});
+ for(const w of WIN){c.fillStyle=w.lit?'#ffd98a':'#2f4a40';c.beginPath();c.moveTo(w.x,w.y+w.h);c.lineTo(w.x,w.y+w.w*.5);c.arc(w.x+w.w/2,w.y+w.w*.5,w.w/2,PI,TAU);c.lineTo(w.x+w.w,w.y+w.h);c.fill();c.strokeStyle='#eee6d6';c.lineWidth=4;c.stroke();ln(c,'#eee6d6',2,w.x+w.w/2,w.y,w.x+w.w/2,w.y+w.h);ln(c,'#eee6d6',2,w.x,w.y+w.h*.62,w.x+w.w,w.y+w.h*.62)}
+ for(const [x,y,t,f] of [[300,230,'華山1914','#1f2b33'],[1120,240,'文創展覽','#c8382f'],[2050,240,'市集','#2f6b4f']]){rr(c,x-60,y,120,34,3,f);tx(c,t,x,y+17,18,'#fff')}},
+huashanShop(c){c.fillStyle='#8f4a37';c.fillRect(0,452,2560,112);c.fillRect(3640,452,200,112);for(let i=0;i<27;i++){const x=i*146;if(x>2440&&x<3600)continue;c.fillStyle=i%3?'#ffcf7a':'#2b2522';c.beginPath();c.moveTo(x+30,564);c.lineTo(x+30,500);c.arc(x+74,500,44,PI,TAU);c.lineTo(x+118,564);c.fill();c.strokeStyle='#e8dfcf';c.lineWidth=5;c.stroke();if(i%3)for(let k=0;k<3;k++)rr(c,x+42+k*24,516,18,26,2,['#c8382f','#2f6fb0','#f2c230'][k])}},
+kenting(c){const P=['#ffffff','#bfe8f2','#ffe3b3','#ffd0dc','#d6f0c6'];BL.forEach(([x,w,y],i)=>{const f=P[i%5];c.fillStyle=f;c.fillRect(x,y,w,360);c.fillStyle='#00000012';c.fillRect(x+w-12,y,12,360);rr(c,x-4,y-10,w+8,12,2,'#c8643a');for(let k=x;k<x+w;k+=14)el(c,k+7,y-4,7,5,'#d9744a');for(let j=0;j<6;j++)rr(c,x,y+66+j*62,w,4,1,'#ffffff')});
+ for(const w of WIN){c.fillStyle=w.lit?'#fff0b8':'#6fb4d0';c.fillRect(w.x,w.y,w.w,w.h);for(const s of [-1,1]){const sx=s<0?w.x-w.w*.32:w.x+w.w;rr(c,sx,w.y-2,w.w*.32,w.h+4,2,'#2f7fc0');for(let k=0;k<5;k++)ln(c,'#1f5f94',1.5,sx,w.y+4+k*8,sx+w.w*.32,w.y+4+k*8)}rr(c,w.x-6,w.y+w.h,w.w+12,6,2,'#ffffff')}
+ [[160,250,'海產','#f08a24'],[600,260,'衝浪','#2f9fd0'],[1040,260,'冰品','#ff6ab0'],[1340,250,'民宿','#2f9d58'],[1800,270,'夜市','#8a3fa0'],[2190,260,'酒吧','#e2322b']].forEach(([x,y,t,f])=>vsign(c,x,y,t,f,'#fff',1))},
+kentingShop(c){c.fillStyle='#e9dcc0';c.fillRect(0,452,2560,112);c.fillRect(3640,452,200,112);for(let i=0;i<27;i++){const x=i*146;if(x>2440&&x<3600)continue;rr(c,x+16,480,116,84,1,i%2?'#fff7e6':'#ffe9f0');for(let k=0;k<6;k++)po(c,k%2?'#fff':['#2f9fd0','#ff6ab0','#f2c230'][i%3],x+10+k*22,458,x+32+k*22,458,x+30+k*22,484,x+12+k*22,484);el(c,x+50,532,16,10,'#ff6a4a');el(c,x+90,528,14,14,'#ffdc3a');rr(c,x+66,500,30,50,6,'#3fc0e6')}},
+ximen(c){BL.forEach(([x,w,y],i)=>{const f=['#3a3346','#2f2c3d','#423a52'][i%3];c.fillStyle=f;c.fillRect(x,y,w,360);c.fillStyle='#ffffff10';c.fillRect(x,y,w,6);if(!nearTank(x,x+w)&&w>150){rr(c,x+12,y-70,w-24,64,4,'#14101c');const g=c.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'#ff4fa3');g.addColorStop(.5,'#7a5cff');g.addColorStop(1,'#38e0ff');rr(c,x+18,y-64,w-36,52,3,g);tx(c,['新片上映','SALE','潮牌','演唱會'][i%4],x+w/2,y-38,22,'#fff')}});
+ for(const w of WIN){const f=['#38e0ff','#ff4fa3','#ffd23a','#7a5cff'][((w.x/40|0)+(w.y/62|0))%4];c.shadowColor=f;c.shadowBlur=w.lit?16:6;c.fillStyle=w.lit?f:dk(f,.65);c.fillRect(w.x,w.y,w.w,w.h);c.shadowBlur=0;ln(c,'#14101c',2,w.x,w.y+w.h/2,w.x+w.w,w.y+w.h/2)}
+ [[150,240,'電影','#ff4fa3'],[560,230,'KTV','#38e0ff'],[1020,240,'刺青','#ffd23a'],[1330,230,'服飾','#7dff8a'],[1790,250,'球鞋','#ff4fa3'],[2180,240,'夾娃娃','#38e0ff']].forEach(([x,y,t,f])=>vsign(c,x,y,t,'#14101c',f,1))},
+ximenShop(c){c.fillStyle='#1c1726';c.fillRect(0,452,2560,112);c.fillRect(3640,452,200,112);for(let i=0;i<27;i++){const x=i*146;if(x>2440&&x<3600)continue;const f=['#ff4fa3','#38e0ff','#ffd23a','#7dff8a'][i%4];rr(c,x+16,470,116,94,2,'#f4f0ff');c.shadowColor=f;c.shadowBlur=12;rr(c,x+16,458,116,14,3,f);c.shadowBlur=0;for(let k=0;k<3;k++){el(c,x+40+k*34,500,8,8,'#d9b8a0');rr(c,x+32+k*34,508,16,40,4,['#e2322b','#1f2b33','#2f6fb0'][(i+k)%3])}}},
+jiufen(c){BL.forEach(([x,w,y],i)=>{const f=['#4a3222','#3e2a1d','#553826'][i%3];c.fillStyle=f;c.fillRect(x,y,w,360);for(let xx=x;xx<x+w;xx+=14)ln(c,dk(f,.25),1.2,xx,y,xx,y+360);
+  for(let j=0;j<7;j++){const yy=y+12+j*62;po(c,'#2a2420',x-14,yy+8,x+w+14,yy+8,x+w+4,yy-2,x-4,yy-2);ln(c,'#6a5a4a',2,x-14,yy+8,x+w+14,yy+8);el(c,x-14,yy+4,5,7,'#2a2420');el(c,x+w+14,yy+4,5,7,'#2a2420')}
+  if(!nearTank(x,x+w)){po(c,'#2a2420',x-18,y+4,x+w+18,y+4,x+w-10,y-30,x+10,y-30);c.strokeStyle='#2a2420';c.lineWidth=5;c.beginPath();c.moveTo(x-18,y+4);c.quadraticCurveTo(x-26,y-4,x-20,y-16);c.moveTo(x+w+18,y+4);c.quadraticCurveTo(x+w+26,y-4,x+w+20,y-16);c.stroke()}});
+ for(const w of WIN){c.shadowColor='#ffb04a';c.shadowBlur=w.lit?18:4;c.fillStyle=w.lit?'#ffc46a':'#8a5a2a';c.fillRect(w.x,w.y,w.w,w.h);c.shadowBlur=0;for(let k=1;k<4;k++){ln(c,'#3a2416',2,w.x+k*w.w/4,w.y,w.x+k*w.w/4,w.y+w.h);ln(c,'#3a2416',2,w.x,w.y+k*w.h/4,w.x+w.w,w.y+k*w.h/4)}c.strokeStyle='#2a1a10';c.lineWidth=3;c.strokeRect(w.x,w.y,w.w,w.h)}
+ [[150,240,'茶樓','#c8382f'],[560,240,'芋圓','#c8382f'],[1020,250,'草仔粿','#c8382f'],[1330,240,'老街','#c8382f'],[1790,250,'魚丸','#c8382f'],[2180,240,'客棧','#c8382f']].forEach(([x,y,t,f])=>vsign(c,x,y,t,f,'#ffe08a',1))},
+jiufenShop(c){c.fillStyle='#2e221a';c.fillRect(0,452,2560,112);c.fillRect(3640,452,200,112);for(let i=0;i<27;i++){const x=i*146;if(x>2440&&x<3600)continue;c.shadowColor='#ffb04a';c.shadowBlur=14;rr(c,x+16,476,116,88,2,i%3?'#ffcf7a':'#e8a24a');c.shadowBlur=0;rr(c,x+16,476,116,10,2,'#5a3a26');for(let k=0;k<4;k++)rr(c,x+24+k*28,520,20,26,3,['#f2e6c8','#c99a5b','#7a4a2a','#e8d2a0'][k]);lantern(c,x+20,470,.9);lantern(c,x+128,470,.9)}}};
+
 const SKIN=[
 /* 1 大案森林公園: wide lawn, open-air music shell, Taipei skyline with 101 far off */
 {far(c,X,q){city(c,X,400,'#a9cad6',q,50,140);sky101(c,X,1060,400,.62,'#8fb3c2')},
@@ -533,8 +562,8 @@ const SKIN=[
 /* 4 勇和巷弄: a narrow lane, laundry poles, iron window cages, AC boxes and potted plants */
 {sky:['#7cc3e6','#bfe4f2','#eef8fb'],
  far(c,X,q){SKY(c,X,['#7cc3e6','#bfe4f2','#eef8fb'],470)},
- bl:(f)=>mix(f,'#c8c2b4',.45),
- mid(c,X,q){for(const w of WIN){if(w.x<X-EXT||w.x>X+W+EXT)continue;c.strokeStyle='#5d6266';c.lineWidth=2;c.strokeRect(w.x-6,w.y-6,w.w+12,w.h+14);for(let i=1;i<4;i++)ln(c,'#5d6266',2,w.x-6+i*(w.w+12)/4,w.y-6,w.x-6+i*(w.w+12)/4,w.y+w.h+8);if((w.x|0)%3===0)rr(c,w.x+w.w-6,w.y+w.h+8,22,16,2,'#e8e6df')}
+ fac:FAC.yonghe,shop:FAC.yongheShop,
+ mid(c,X,q){for(const w of WIN){if(w.x<X-EXT||w.x>X+W+EXT)continue;if((w.x|0)%3===0)rr(c,w.x+w.w-2,w.y+w.h+12,26,16,2,'#e8e6df')}
   for(const y of [240,350]){ln(c,'#9aa0a3',2.5,X-EXT,y,X+W+EXT,y+6);for(let x=-EXT;x<W+EXT;x+=40+q()*40){const f=['#e2322b','#2f6fb0','#f2c230','#fff','#57a544','#e88fb3'][q()*6|0];po(c,f,X+x,y+2,X+x+26,y+3,X+x+24,y+34,X+x+2,y+33)}}
   for(let i=0;i<22;i++){const x=X-EXT+i*86+q()*30;rr(c,x,440,26,22,3,'#b8643a');blob(c,x+13,430,16,['#2f7e38','#57a544'],q)}},
  front(c,X,q){c.fillStyle=gr(c,633,H,'#a9a39a','#8b857c');c.fillRect(X-EXT-20,633,W+2*EXT+40,90);rr(c,X-EXT,646,W+2*EXT,10,2,'#6f6a62');for(let i=0;i<30;i++)rr(c,X-EXT+i*56,646,30,10,1,'#3e3b36')},
@@ -566,9 +595,7 @@ const SKIN=[
 /* 9 西悶町: dusk-purple sky, rooftop billboards, neon boards and a pedestrian street */
 {sky:['#5a3d8a','#b0577f','#f2a07a'],
  far(c,X,q){SKY(c,X,['#5a3d8a','#b0577f','#f2a07a'],470)},
- bl:(f)=>mix(f,'#6b5a78',.35),
- mid(c,X,q){for(const [x,y,w,h,t,f] of [[60,60,220,70,'電影院','#ff4fa3'],[560,40,240,64,'西門','#38e0ff'],[1010,70,200,60,'刺青','#ffd23a']]){rr(c,X+x-6,y-6,w+12,h+12,6,'#1c1426');rr(c,X+x,y,w,h,4,dk(f,.55));c.strokeStyle=f;c.lineWidth=4;c.strokeRect(X+x+6,y+6,w-12,h-12);tx(c,t,X+x+w/2,y+h/2,30,f);ln(c,'#1c1426',6,X+x+30,y+h+6,X+x+30,y+h+60);ln(c,'#1c1426',6,X+x+w-30,y+h+6,X+x+w-30,y+h+60)}
-  for(let i=0;i<9;i++){const x=X-EXT+60+i*200;rr(c,x,250,26,120,4,'#1c1426');for(let j=0;j<4;j++)rr(c,x+4,256+j*28,18,22,3,['#ff4fa3','#38e0ff','#ffd23a','#7dff8a'][(i+j)%4])}},
+ fac:FAC.ximen,shop:FAC.ximenShop,
  front(c,X,q){c.fillStyle='#b9a59a';c.fillRect(X-EXT-20,633,W+2*EXT+40,90);for(let i=0;i<40;i++)for(let j=0;j<3;j++)rr(c,X-EXT+i*48+(j%2)*24,640+j*28,44,24,2,['#d8c3b6','#c9a99a','#e3d2c7'][(i+j)%3]);tx(c,'西門町徒步區',X+640,690,28,'#fff')},
  ck:['vend','stall','box','vend','stall','box','vend','stall']},
 /* 10 洋明山: round grassy volcano domes, fumarole steam, silvergrass everywhere */
@@ -586,7 +613,7 @@ const SKIN=[
 /* 12 酒份老街: night over the sea and Keelung mountain, red lantern strings, stone-step street */
 {sky:['#0d1a3a','#24365e','#4b4a6e'],
  far(c,X,q){SKY(c,X,['#0d1a3a','#24365e','#4b4a6e'],470);po(c,'#1b2742',X+700,470,X+950,250,X+1200,470);water(c,X,420,470,'#2a3a66','#1a264a');for(let i=0;i<40;i++)el(c,X-EXT+q()*(W+2*EXT),q()*230,1.4,1.4,'#fff')},
- bl:(f)=>mix(f,'#5a4636',.5),
+ fac:FAC.jiufen,shop:FAC.jiufenShop,
  mid(c,X,q){for(const y of [200,320]){c.strokeStyle='#2a1a14';c.lineWidth=2;c.beginPath();for(let x=-EXT;x<=W+EXT;x+=10)c.lineTo(X+x,y+Math.sin(x/80)*10);c.stroke();for(let x=-EXT+20;x<W+EXT;x+=58)lantern(c,X+x,y+18+Math.sin(x/80)*10,1)}
   for(let i=0;i<20;i++)el(c,X-EXT+i*90,300,40,40,'#ff6a3a14')},
  front(c,X,q){c.fillStyle='#5e5650';c.fillRect(X-EXT-20,633,W+2*EXT+40,90);for(let j=0;j<4;j++){rr(c,X-EXT,633+j*22,W+2*EXT,4,1,'#3a3430');for(let i=0;i<34;i++)rr(c,X-EXT+i*56+(j%2)*28,637+j*22,52,17,2,['#7a7068','#6c635c','#857a70'][(i+j)%3])}},
@@ -594,14 +621,14 @@ const SKIN=[
 /* 13 滑山文創: rainy grey sky, red-brick warehouses with a tall chimney, lawn instead of road */
 {sky:['#7d8790','#a6aeb4','#c9cdcf'],
  far(c,X,q){SKY(c,X,['#7d8790','#a6aeb4','#c9cdcf'],470);const x=X+470;rr(c,x-26,20,52,420,4,'#8e4636');for(let i=0;i<28;i++)rr(c,x-26,24+i*15,52,3,1,'#743628');rr(c,x-32,16,64,14,3,'#5d2a20')},
- bl:(f,x)=>mix('#a8553f',f,.18+(x%3)*.06),
+ fac:FAC.huashan,shop:FAC.huashanShop,
  mid(c,X,q){for(let i=0;i<10;i++){const x=X-EXT+i*190;po(c,'#6b3a2d',x,456,x+90,420,x+180,456)}},
  front(c,X,q){c.fillStyle=gr(c,633,H,'#6f9a4c','#4f7c3c');c.fillRect(X-EXT-20,633,W+2*EXT+40,90);rr(c,X-EXT,660,W+2*EXT,26,2,'#a8553f');for(let i=0;i<60;i++)rr(c,X-EXT+i*32,662,28,10,1,'#c06a52')},
  ck:['crate','brick','crate','box','brick','bench','crate','box']},
 /* 14 懇丁大街: Big Point mountain over the roofs, palms, beach-shop colours, string lights */
 {sky:['#ff8a5a','#ffbf7a','#ffe6a8'],
  far(c,X,q){SKY(c,X,['#ff8a5a','#ffbf7a','#ffe6a8'],470);po(c,'#8c6a5a',X+760,330,X+900,120,X+940,90,X+980,130,X+1180,330);po(c,'#9e7a66',X+300,330,X+520,230,X+760,330);water(c,X,300,340,'#4fa8c4','#2f86a6')},
- bl:(f,x)=>['#7fd3d0','#ffd36b','#ff9eb5','#a8e07a','#ffffff','#9ec7ff'][(x/7|0)%6],
+ fac:FAC.kenting,shop:FAC.kentingShop,
  mid(c,X,q){for(let x=-EXT+60;x<W+EXT;x+=230)palm(c,X+x,560,230+q()*40,q);c.strokeStyle='#3a2a20';c.lineWidth=1.5;c.beginPath();for(let x=-EXT;x<=W+EXT;x+=10)c.lineTo(X+x,240+Math.sin(x/90)*14);c.stroke();for(let x=-EXT;x<W+EXT;x+=30)el(c,X+x,246+Math.sin(x/90)*14,4,4,['#ffe14a','#ff6ab0','#6ae0ff'][((x/30)|0)%3])},
  front(c,X,q){c.fillStyle=gr(c,633,H,'#d8c29a','#c4ac82');c.fillRect(X-EXT-20,633,W+2*EXT+40,90);for(let i=0;i<300;i++)el(c,X-EXT+q()*(W+2*EXT),640+q()*80,1.2,1,'#a8906a')},
  ck:['surf','stall','surf','box','scooter','stall','surf','vend']},
@@ -678,13 +705,13 @@ function scene(id,part,si){
   c.fillStyle=gr(c,0,420,'#f0705a','#fbb169','#ffe3a6');c.fillRect(0,0,WW,H);el(c,3020,200,74,74,'#fff1c2');
   for(let i=0;i<66;i++){const h=(i>42?90:170)+q()*(i>42?130:190);rr(c,i*60-10,470-h,54,h,1,i%2?'#d98a78':'#e39d80')}
   hk('far');
-  for(const [x,w,y,f] of BL){c.fillStyle=S.bl?S.bl(f,x):f;c.fillRect(x,y,w,360);c.fillStyle='#0000001c';c.fillRect(x+w-14,y,14,360);c.fillStyle='#ffffff55';c.fillRect(x,y,w,7);for(let i=0;i<7;i++){c.fillStyle='#00000010';c.fillRect(x,y+18+i*62+46,w,4)}}
-  for(const w of WIN){rr(c,w.x-3,w.y-3,w.w+6,w.h+6,2,'#f4efe4');c.fillStyle=w.lit?'#ffe69a':'#3d6470';c.fillRect(w.x,w.y,w.w,w.h);if(!w.lit)po(c,'#ffffff30',w.x,w.y,w.x+w.w*.45,w.y,w.x+w.w*.15,w.y+w.h,w.x,w.y+w.h);c.fillStyle='#f4efe4';c.fillRect(w.x+w.w/2-1.5,w.y,3,w.h)}
+  if(S.fac)hk('fac');else{  for(const [x,w,y,f] of BL){c.fillStyle=S.bl?S.bl(f,x):f;c.fillRect(x,y,w,360);c.fillStyle='#0000001c';c.fillRect(x+w-14,y,14,360);c.fillStyle='#ffffff55';c.fillRect(x,y,w,7);for(let i=0;i<7;i++){c.fillStyle='#00000010';c.fillRect(x,y+18+i*62+46,w,4)}}
+  for(const w of WIN){rr(c,w.x-3,w.y-3,w.w+6,w.h+6,2,'#f4efe4');c.fillStyle=w.lit?'#ffe69a':'#3d6470';c.fillRect(w.x,w.y,w.w,w.h);if(!w.lit)po(c,'#ffffff30',w.x,w.y,w.x+w.w*.45,w.y,w.x+w.w*.15,w.y+w.h,w.x,w.y+w.h);c.fillStyle='#f4efe4';c.fillRect(w.x+w.w/2-1.5,w.y,3,w.h)}}
   for(const [x,y] of [[352,118],[905,102],[1660,102],[2290,128]]){rr(c,x-26,y-2,52,16,2,'#6b7b80');rr(c,x-22,y-8,44,10,6,'#c4d0d4')}
-  for(const [x,y,t,f] of [[158,262,'幸福公寓','#2f9d58'],[588,286,'好運五金','#1a7fb5'],[1036,290,'平安藥局','#2f9d58'],[1326,276,'阿嬤麵店','#e2322b'],[1800,290,'歡唱卡拉','#8a3fa0'],[1956,270,'大碗牛肉','#e2322b'],[2186,286,'一番茶飲','#d9822b'],[2424,276,'快剪理髮','#1a7fb5']]){rr(c,x-18,y,30,122,3,f);rr(c,x-15,y+3,24,116,2,'#fff');[...t].forEach((k,i)=>label(k,x-3,y+18+i*28,21,f))}
+  if(!S.fac){  for(const [x,y,t,f] of [[158,262,'幸福公寓','#2f9d58'],[588,286,'好運五金','#1a7fb5'],[1036,290,'平安藥局','#2f9d58'],[1326,276,'阿嬤麵店','#e2322b'],[1800,290,'歡唱卡拉','#8a3fa0'],[1956,270,'大碗牛肉','#e2322b'],[2186,286,'一番茶飲','#d9822b'],[2424,276,'快剪理髮','#1a7fb5']]){rr(c,x-18,y,30,122,3,f);rr(c,x-15,y+3,24,116,2,'#fff');[...t].forEach((k,i)=>label(k,x-3,y+18+i*28,21,f))}}
   hk('mid');
-  c.fillStyle='#4d3b3c';c.fillRect(0,452,2560,112);c.fillRect(3640,452,200,112);
-  for(let i=0;i<27;i++){const x=i*146;if(x>2440&&x<3600)continue;rr(c,x+16,470,116,94,2,['#ffd98a','#8ec5c9','#5d4a4a','#ffc27a'][(i+(i/9|0))%4]);if((i+(i/9|0))%4===2||x<1200&&i%2)for(let j=0;j<9;j++)rr(c,x+18,474+j*10,112,6,1,j%2?'#7c6867':'#8a7574');else{rr(c,x+28,512,40,52,1,'#0003');rr(c,x+78,498,42,30,2,'#fff8')}rr(c,x-8,452,20,112,0,'#d9c8b2');if(x>1200)po(c,i%2?'#e2322b':'#2f9d58',x+12,456,x+138,456,x+144,476,x+6,476)}
+  if(S.shop)hk('shop');else{  c.fillStyle='#4d3b3c';c.fillRect(0,452,2560,112);c.fillRect(3640,452,200,112);
+  for(let i=0;i<27;i++){const x=i*146;if(x>2440&&x<3600)continue;rr(c,x+16,470,116,94,2,['#ffd98a','#8ec5c9','#5d4a4a','#ffc27a'][(i+(i/9|0))%4]);if((i+(i/9|0))%4===2||x<1200&&i%2)for(let j=0;j<9;j++)rr(c,x+18,474+j*10,112,6,1,j%2?'#7c6867':'#8a7574');else{rr(c,x+28,512,40,52,1,'#0003');rr(c,x+78,498,42,30,2,'#fff8')}rr(c,x-8,452,20,112,0,'#d9c8b2');if(x>1200)po(c,i%2?'#e2322b':'#2f9d58',x+12,456,x+138,456,x+144,476,x+6,476)}}
   /* building site: fence, scaffold, crane, no windows */
   rr(c,2590,420,1040,150,0,'#a98c6c');for(const x of [2760,3140])for(let j=0;j<4;j++)for(let i=0;i<4;i++){c.strokeStyle='#8d98a0';c.lineWidth=5;c.strokeRect(x+i*70,180+j*56,70,56);ln(c,'#b3bec5',2,x+i*70,180+j*56,x+70+i*70,236+j*56)}
   rr(c,3520,70,14,330,1,'#e2a21c');rr(c,3260,78,380,11,1,'#e2a21c');for(let i=0;i<18;i++)ln(c,'#b57d0c',2,3264+i*21,89,3274+i*21,78);ln(c,'#333',2,3320,89,3320,180);rr(c,3306,180,28,14,2,'#555');rr(c,3512,60,30,26,2,'#c9d4d8');
