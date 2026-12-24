@@ -448,9 +448,9 @@ function person(c,t,w,walk,face,st){ /* feet at 0,0, height about 150 */
  el(c,0,0,30,6,'#0003');
  if(t.cart){rr(c,-44,-46,20,34,3,'#c8382f');ln(c,'#555',3,-32,-46,-22,-72);el(c,-34,-7,6,6,'#222')}
  ln(c,t.leg,15,-3,-62,-3-a,-8);ln(c,t.leg,15,3,-62,3+a,-8);
- rr(c,-12-a,-10,20,9,4,'#f4f1ea');rr(c,-6+a,-10,20,9,4,'#fff');
+ ln(c,dk(t.leg,.25),1.5,-1,-58,-1-a,-12);ln(c,dk(t.leg,.25),1.5,5,-58,5+a,-12);rr(c,-12-a,-10,20,9,4,'#f4f1ea');rr(c,-6+a,-10,20,9,4,'#fff');rr(c,-12-a,-4,20,3,1,'#8a8a8a');rr(c,-6+a,-4,20,3,1,'#9a9a9a');
  if(t.bag&&t.helm)rr(c,-42,-120,32,44,4,t.bag);else if(t.bag)rr(c,-30,-116,20,44,8,t.bag);
- rr(c,-18,-118,36,62,13,t.top);po(c,'#0002',-18,-100,-6,-70,-6,-56,-18,-62);
+ rr(c,-18,-118,36,62,13,t.top);po(c,'#0002',-18,-100,-6,-70,-6,-56,-18,-62);rr(c,8,-112,8,50,5,lt(t.top,.12));po(c,dk(t.top,.22),-8,-118,0,-108,8,-118);ln(c,dk(t.top,.25),1.5,0,-108,0,-62);rr(c,-18,-62,36,6,2,dk(t.leg,.35));
  const sk='#f0bf94',call=st==='call';
  el(c,2,-134,15,17,sk);
  if(t.perm){for(let i=0;i<7;i++)el(c,-12+i*4.2,-146-Math.sin(i/6*PI)*7,7.5,7.5,t.perm);el(c,-12,-136,8,9,t.perm)}
@@ -918,14 +918,16 @@ const rankOf=t=>{let i=0;RK.forEach((x,j)=>{if(t/LIMSUM()>=x.p)i=j});return i};
 function finish(ok){music(false);TK=null;try{speechSynthesis.cancel()}catch(e){}
  const r=run,L=LV[lv],c=cur(),k=+lv,won=ok&&r.inv>=MIN&&r.s>0?EV.filter(e=>e.f(r)):[],fresh=won.filter(e=>!sv.tips[e.k]);for(const e of won)sv.tips[e.k]=1;
  const bare=GEAR.filter(g=>!sv[g]).length,get=r.get=ok?Math.max(0,Math.round(r.s*(1+won.reduce((n,e)=>n+e.b,0)+bare*TLB))):0,pass=ok&&get>=r.goal,all=pass&&k===LAST,R=runRec(),prev=R.st[k]||0;R.tr=R.tr||{};R.tr[k]=(R.tr[k]||0)+1;
+ const soft=!ok&&r.why==='time'&&((R.tmo=R.tmo||{})[k]=(R.tmo[k]||0)+1)<3,tmn=R.tmo&&R.tmo[k]||0;if(pass&&R.tmo)delete R.tmo[k];if(!pass)newFit();
  if(ok&&get>prev)R.st[k]=get;R.at=Math.max(R.at,pass?Math.min(k+1,LAST):k);const tot=sum(R);
- if(all)R.end='clear';else if(!ok){R.end=r.why==='time'?'time':'caught';R.at=k}
+ if(all)R.end='clear';else if(!ok&&!soft){R.end=r.why==='time'?'time':'caught';R.at=k}
  const b=sv.best[sv.d]||(sv.best[sv.d]={at:0,tot:0,clear:0});b.at=Math.max(b.at,pass?k:k-1);b.tot=Math.max(b.tot,tot);if(all)b.clear++;
- if(pass&&!all){c.at=k+1;c.tot=tot}else if(!ok||all){c.at=1;c.tot=0;c.rid=0;c.nm=''}else c.tot=tot;save();
+ if(pass&&!all){c.at=k+1;c.tot=tot}else if((!ok&&!soft)||all){c.at=1;c.tot=0;c.rid=0;c.nm=''}else c.tot=tot;save();
  const rk=all?rankOf(tot):-1;if(all){R.rk=rk;sv.aw=sv.aw||{};sv.aw[sv.d]=Math.max(sv.aw[sv.d]??-1,rk);sv.eggs=sv.eggs||[];if(!sv.eggs.includes(rk))sv.eggs.push(rk);save()}
- $('et').textContent=all?'全部破關！':pass?'過關！':ok?'分數不夠':'Game over';$('end').classList.toggle('bad',!pass);
- $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}（極限 ${LIMSUM()} 的 ${Math.round(tot/LIMSUM()*100)}%），第 ${rk+1} 級「${RK[rk].n}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。重打這一關只算最高的一次`+(prev?`，目前最高 ${Math.max(prev,get)} 分。`:'。'):({time:'時間到還沒離開，巡邏車把出口堵住了。',seen:'警察看到你，認出你的衣服。',found:'警察搜到你躲的掩體。',touch:'警察走到你旁邊，當場抓到。'}[r.why]||'被警察抓到。')+(r.ok1?'分數其實已經達標，但要走到左右出口離開才算過關。':'')+`倒在第 ${k} 關，這一輪總分 ${tot} 分已記入記分板，從第一關重新開始。`;
- $('again').textContent=all?'再挑戰一次':pass?`下一關：${STG[k].n}`:ok?'重打這一關':'從第一關開始';
+ $('et').textContent=all?'全部破關！':pass?'過關！':ok?'分數不夠':soft?'時間到！':'Game over';$('end').classList.toggle('bad',!pass);
+ $('ed').textContent=all?`${df().n}難度 ${LAST} 關全破，總分 ${tot}（極限 ${LIMSUM()} 的 ${Math.round(tot/LIMSUM()*100)}%），第 ${rk+1} 級「${RK[rk].n}」。`:pass?`第 ${k} 關 ${L.n}，超過門檻 ${get-r.goal} 分。累計 ${tot} 分。`:ok?`門檻 ${r.goal} 分，還差 ${r.goal-get} 分。重打這一關只算最高的一次`+(prev?`，目前最高 ${Math.max(prev,get)} 分。`:'。'):soft?`時間到還沒走到出口，巡邏車已經在附近繞了。這關第 ${tmn} 次超時，再超時 ${3-tmn} 次就會被抓、從第一關重來。這次不算分，重打這一關。`:({time:'這關第 3 次時間到還沒離開，巡邏車把出口堵住了。',seen:'警察看到你，認出你的衣服。',found:'警察搜到你躲的掩體。',touch:'警察走到你旁邊，當場抓到。'}[r.why]||'被警察抓到。')+(r.ok1?'分數其實已經達標，但要走到左右出口離開才算過關。':'')+`倒在第 ${k} 關，這一輪總分 ${tot} 分已記入記分板，從第一關重新開始。`;
+ $('again').textContent=all?'再挑戰一次':pass?`下一關：${STG[k].n}`:(ok||soft)?'重打這一關':'從第一關開始';
+ if(!pass)$('ed').textContent+=`　換上新衣服（第 ${FIT().n} 套），免得被認出來。`;
  const rows=[['外來種／本土鳥／保育類',`${r.inv}／${r.com}／${r.pro} 隻`],...(L.win?[['打到窗戶',r.win+' 次']]:[]),['驚動聖母',(r.holy||0)+' 位'],...(r.vent?[['射檢舉的人洩憤',r.vent+' 次']]:[]),['命中率',r.fired?Math.round(r.got/r.fired*100)+'%':'沒開槍'],['本關分數',r.s],...(ok?EV.map(e=>won.includes(e)?[`${e.n}：${e.t}`+(fresh.includes(e)?'　新發現！':''),'+'+Math.round(e.b*100)+'%']:sv.tips[e.k]?[`${e.n}：${e.t}`,'沒達成']:['？？？','']):[]),...(ok&&bare?[[`輕裝：少帶 ${bare} 件`,`+${Math.round(bare*TLB*100)}%`]]:[]),['結算',get],['門檻',r.goal],...(prev&&ok?[['本關之前最高',prev]]:[]),['這關打了',R.tr[k]>1?`${R.tr[k]} 次（重玩 ${R.tr[k]-1} 次）`:'1 次'],['難度',df().n],[`「${runName(R)}」總分`,tot],[`極限分數 ${limOf(k)}`,Math.round(get/limOf(k)*100)+'%']];
  $('el').innerHTML=rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
  $('got').innerHTML=Object.entries(r.log||{}).map(([k,n])=>`<span class="${S[k].k}"><img src="photos/${k}.jpg" alt="">${S[k].n} ×${n}</span>`).join('');
@@ -940,11 +942,10 @@ function award(rk,tot,live){AW={rk,tot,live,t0:performance.now(),fx:[],nx:0};$('
  requestAnimationFrame(awLoop)}
 function awLoop(now){if(!AW||$('award').hidden)return;const v=$('ac'),c=v.getContext('2d'),t=(now-AW.t0)/1000;c.setTransform(1,0,0,1,0,0);awDraw(c,AW.rk,t);requestAnimationFrame(awLoop)}
 function hero(c,x,y,arm,face=1){ /* the player, front-ish view, feet at x,y; arm 0..1 raises the right arm */
- c.save();c.translate(x,y);c.scale(face,1);el(c,0,2,40,8,'#0004');ln(c,'#2c3d55',21,-12,-70,-13,0);ln(c,'#2c3d55',21,12,-70,13,0);
- rr(c,-29,-146,58,84,19,'#2d8fa0');rr(c,-20,-136,40,56,11,'#f0a21f');rr(c,-13,-110,26,24,6,'#d68712');
- ln(c,'#2d8fa0',14,-25,-130,-34,-100,-30,-76);el(c,-30,-74,7,7,'#e8b489');
- const ay=-130-arm*70,ax=36+arm*6;ln(c,'#2d8fa0',14,25,-130,ax,(ay-130)/2+(1-arm)*20,ax,ay);el(c,ax,ay,8,8,'#e8b489');
- el(c,0,-164,20,22,'#e8b489');c.fillStyle='#231a17';c.beginPath();c.arc(0,-162,21,.1,PI-.1);c.fill();c.fillStyle='#e2322b';c.beginPath();c.arc(0,-168,22,PI,TAU);c.fill();rr(c,-22,-171,44,9,3,'#b82620');
+ const F=FIT();c.save();c.translate(x,y);c.scale(face,1);el(c,0,2,40,8,'#0004');heroBody(c,F,0);
+ ln(c,F.top,14,-25,-130,-34,-100,-30,-76);el(c,-30,-74,7,7,'#e8b489');
+ const ay=-130-arm*70,ax=36+arm*6;ln(c,F.top,14,25,-130,ax,(ay-130)/2+(1-arm)*20,ax,ay);el(c,ax,ay,8,8,'#e8b489');
+ heroHead(c,F);
  el(c,-7,-160,2.6,3.2,'#231a17');el(c,7,-160,2.6,3.2,'#231a17');ln(c,'#8a4a2a',2.4,-7,-149,0,-145,7,-149);c.restore();return [x+face*ax,y+ay]}
 function cup(c,x,y,k,col,lab){c.save();c.translate(x,y);c.scale(k,k);const g=c.createLinearGradient(-30,0,30,0);g.addColorStop(0,col[0]);g.addColorStop(.5,col[1]);g.addColorStop(1,col[0]);
  c.fillStyle=g;c.beginPath();c.moveTo(-30,-70);c.lineTo(30,-70);c.quadraticCurveTo(30,-20,6,-12);c.lineTo(6,0);c.lineTo(-6,0);c.lineTo(-6,-12);c.quadraticCurveTo(-30,-20,-30,-70);c.fill();
@@ -1089,14 +1090,24 @@ function walker(c,p){const k=p.z===undefined?1:(1-p.z*.32)*1.28,Y=py(p),y=Y-166*
 /* cover and player, sorted by depth; the walkers are drawn between the two passes */
 function layer(c,a,b){const q=LV[lv].cov.map(k=>[712-150*k[2],k]);q.push([feet()-12,0]);for(const p of ppl)if(p.z!==undefined)q.push([py(p)+1,p]);
  q.filter(k=>k[0]>=a&&k[0]<b).sort((x,y)=>x[0]-y[0]).forEach(([y,k])=>{if(k&&k.t){walker(c,k);return}if(!k){const n=me.dk>.02&&nearCover();c.save();if(n){c.beginPath();c.rect(me.x-400,0,800,711-150*n[2]);c.clip()}player(c);c.restore();return}const z=1-k[2]*.32;c.save();if(birds.some(b=>b.st!=='gone'&&Math.abs(b.x-k[0])<105*z&&b.y>y-175*z&&b.y<y+10))c.globalAlpha=.35;c.translate(k[0],y);c.scale(z,z);cover(c,k[1]);c.restore()})}
+/* the hero's outfit: a new random one after every failed attempt, so nobody recognises him next time */
+const FITP={top:['#2d8fa0','#c8382f','#2f6fb0','#3d7a3a','#8a3fa0','#e08a1f','#3a3f47','#d9d2c3','#b5476a','#1f8a70'],leg:['#2c3d55','#3a3a3a','#5a4a3a','#3d5a40','#6a6f78','#24324a','#7a5a3a'],cap:['#e2322b','#1f2b33','#f2c230','#2f9d58','#ffffff','#2f6fb0','#8a3fa0','#e08a1f'],pack:['#f0a21f','#2f6fb0','#3a3f47','#c8382f','#57a544','#e8e2d2'],shoe:['#f4f4f0','#1b1f22','#c8382f','#2f6fb0','#8a5a34'],hat:['cap','cap','beanie','bucket','cap'],eye:[0,0,1,2]};
+const pk=a=>a[Math.random()*a.length|0],newFit=()=>{let f;do f={top:pk(FITP.top),leg:pk(FITP.leg),cap:pk(FITP.cap),pack:pk(FITP.pack),shoe:pk(FITP.shoe),hat:pk(FITP.hat),eye:pk(FITP.eye),n:((sv.fit&&sv.fit.n)||1)+1};while(sv.fit&&f.top===sv.fit.top&&f.cap===sv.fit.cap);sv.fit=f;save();return f},FIT=()=>sv.fit||{top:'#2d8fa0',leg:'#2c3d55',cap:'#e2322b',pack:'#f0a21f',shoe:'#f4f4f0',hat:'cap',eye:0,n:1};
+function heroHead(c,F){rr(c,-8,-148,16,10,3,'#d9a079');for(const s of [-1,1])el(c,s*20,-162,4,6.5,'#d9a079');el(c,0,-163,20.5,21,'#231a17');for(let k=-3;k<=3;k++)ln(c,'#3a2a22',1.5,k*5,-170,k*5.5,-145);el(c,0,-144,9,3,'#231a17');
+ if(F.eye===1)for(const s of [-1,1])ln(c,'#1b1f22',2.5,s*14,-168,s*22,-166);if(F.eye===2)for(const s of [-1,1]){c.strokeStyle='#e8eef0';c.lineWidth=2;c.beginPath();c.ellipse(s*20,-161,4,6,0,0,TAU);c.stroke()}
+ const h=F.cap;if(F.hat==='beanie'){c.fillStyle=h;c.beginPath();c.arc(0,-168,22,PI,TAU);c.fill();rr(c,-23,-172,46,10,4,dk(h,.2));el(c,0,-192,6,6,lt(h,.3))}
+ else if(F.hat==='bucket'){c.fillStyle=h;c.beginPath();c.arc(0,-170,20,PI,TAU);c.fill();el(c,0,-169,30,6,dk(h,.15))}
+ else{c.fillStyle=h;c.beginPath();c.arc(0,-168,22,PI,TAU);c.fill();rr(c,-22,-171,44,9,3,dk(h,.2));rr(c,10,-172,22,6,3,dk(h,.25));el(c,0,-190,3,3,dk(h,.2));el(c,-4,-180,5,4,lt(h,.35))}}
+function heroBody(c,F,b){const lg=F.leg,tp=F.top;
+ for(const s of [-1,1]){const fx=s*(13+(s>0?b*2:-b*2));ln(c,lg,21,s*12,-70,fx,-6);ln(c,dk(lg,.25),2,s*12+s*4,-66,fx+s*4,-12);rr(c,fx-10,-10,24,10,4,F.shoe);rr(c,fx-10,-3,24,4,2,dk(F.shoe,.35))}
+ rr(c,-24,-78,48,10,3,'#3a2a20');rr(c,-4,-77,8,8,1,'#c9a75a');
+ rr(c,-29,-146,58,84,19,tp);rr(c,-29,-146,14,84,10,lt(tp,.1));rr(c,15,-140,12,74,8,dk(tp,.12));ln(c,dk(tp,.3),2,0,-140,0,-70);po(c,dk(tp,.2),-12,-146,0,-132,12,-146);rr(c,6,-110,14,12,3,dk(tp,.15));
+ rr(c,-20,-136,40,56,11,F.pack);rr(c,-13,-110,26,24,6,dk(F.pack,.18));rr(c,-13,-110,26,5,2,dk(F.pack,.35));ln(c,dk(F.pack,.35),4,-16,-136,-20,-84);ln(c,dk(F.pack,.35),4,16,-136,20,-84);el(c,0,-124,3,3,'#c9a75a')}
 function player(c){
  const z=psc(),y=feet()+me.dk*56*psc(),ax=aim.x+cam,L=ax<me.x?-1:1,b=Math.sin(me.walk)*4;c.save();el(c,me.x,feet()-2,34*z,7*z,'#0004');c.translate(me.x,y+Math.abs(b)*.6);c.scale(z,z);
- ln(c,'#2c3d55',21,-12,-70,-13-b*2,0);ln(c,'#2c3d55',21,12,-70,13+b*2,0);
- const cm=sv.camo?2:0;rr(c,-29,-146,58,84,19,cm?'#5f7043':'#2d8fa0');if(cm)for(const [x,yy,r] of [[-14,-128,11],[12,-112,13],[-10,-92,12],[16,-80,9]])el(c,x,yy,r,r*.7,cm>1?'#3c4a2b':'#86965a');
- rr(c,-20,-136,40,56,11,'#f0a21f');rr(c,-13,-110,26,24,6,'#d68712');
- el(c,0,-164,20,22,'#e8b489');c.fillStyle='#231a17';c.beginPath();c.arc(0,-162,21,.1,PI-.1);c.fill();c.fillStyle='#e2322b';c.beginPath();c.arc(0,-168,22,PI,TAU);c.fill();rr(c,-22,-171,44,9,3,'#b82620');el(c,0,-190,3,3,'#b82620');
- if(me.st>.97){const j=cm?'#5f7043':'#2d8fa0',k=(sv.gun==='smg'||sv.gun==='rif');ln(c,j,14,-25,-130,-32,-100,-29,-78);el(c,-29,-74,7,7,'#e8b489');ln(c,j,14,25,-130,34,-104,24,-112);el(c,23,-114,7,7,'#e8b489');rr(c,15,-134,15,22,3,'#e9c9a0');rr(c,13,-137,19,5,2,'#fff');ln(c,'#e2322b',3,24,-137,28,-150);for(let i=0;i<4;i++)el(c,18+i*3,-115-i%2*3,1.7,1.7,'#3a241a');if(k){c.save();c.rotate(.32);rr(c,-38,-166,17,126,7,'#232b30');rr(c,-35,-150,11,3,1,'#ffdc3a');c.restore()}}
- else{const a=Math.atan2(aim.y-(y-128*z),(ax-me.x)*L);c.translate(L*24,-126);c.scale(L,1);ln(c,cm?'#5f7043':'#2d8fa0',15,-12,6,10*Math.cos(a)-4,16*Math.sin(a)*.4);c.rotate(a);c.rotate(me.st*1.5);c.translate(22-me.kick*7,4);el(c,-2,6,8,8,'#e8b489');drawGun(c,sv.gun)}
+ const F=FIT(),cm=0;heroBody(c,F,b);heroHead(c,F);
+ if(me.st>.97){const j=F.top,k=(sv.gun==='smg'||sv.gun==='rif');ln(c,j,14,-25,-130,-32,-100,-29,-78);el(c,-29,-74,7,7,'#e8b489');ln(c,j,14,25,-130,34,-104,24,-112);el(c,23,-114,7,7,'#e8b489');rr(c,15,-134,15,22,3,'#e9c9a0');rr(c,13,-137,19,5,2,'#fff');ln(c,'#e2322b',3,24,-137,28,-150);for(let i=0;i<4;i++)el(c,18+i*3,-115-i%2*3,1.7,1.7,'#3a241a');if(k){c.save();c.rotate(.32);rr(c,-38,-166,17,126,7,'#232b30');rr(c,-35,-150,11,3,1,'#ffdc3a');c.restore()}}
+ else{const a=Math.atan2(aim.y-(y-128*z),(ax-me.x)*L);c.translate(L*24,-126);c.scale(L,1);ln(c,F.top,15,-12,6,10*Math.cos(a)-4,16*Math.sin(a)*.4);c.rotate(a);c.rotate(me.st*1.5);c.translate(22-me.kick*7,4);el(c,-2,6,8,8,'#e8b489');drawGun(c,sv.gun)}
  c.restore()}
 /* weather and time of day for the extra stages */
 function weather(c){const w=LV[lv]&&LV[lv].wx;if(!w)return;const x0=-EXT-20,ww=W+EXT*2+40;c.save();
